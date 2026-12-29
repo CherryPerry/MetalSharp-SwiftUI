@@ -7,6 +7,8 @@ This repository is a fork of [metalsharp/MetalSharp](https://github.com/metalsha
 
 The light SwiftUI launcher lives in [`app-swiftui/`](app-swiftui/). Setup, Wine, and updates stay with the main MetalSharp app.
 
+A weekly GitHub Actions run opens an issue when `upstream/main` is ahead of this fork.
+
 ---
 
 <div align="center">

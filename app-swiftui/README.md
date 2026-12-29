@@ -49,3 +49,5 @@ open target/MetalSharp-SwiftUI.app
 ## CI
 
 GitHub Actions runs `swift test` and `scripts/package-app.sh` on pull requests and pushes to `main`. That is the only CI for this fork.
+
+A weekly workflow opens or updates an issue when [metalsharp/MetalSharp](https://github.com/metalsharp/MetalSharp) `main` is ahead of this fork.
