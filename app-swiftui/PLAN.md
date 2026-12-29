@@ -86,7 +86,7 @@ Layout, all new files under `app-swiftui/`:
 - `Sources/MetalSharp/` app, models, backend, views
 - `README.md` with build, run, and package commands
 - `.gitignore` for `.build/` and `target/`
-- `scripts/repack-assets.sh` copies needed files from [`app-gpui/assets/`](app-gpui/assets/) on demand: liquid-glass icon, `metalsharp-logo.png`, `icon-windows.svg` if a store glyph is wanted
+- `scripts/repack-assets.sh` copies the SwiftUI icon from [`app-swiftui/assets/`](app-swiftui/assets/) and needed files from [`app-gpui/assets/`](app-gpui/assets/) on demand: `metalsharp-logo.png`, `icon-windows.svg` if a store glyph is wanted
 - `scripts/package-app.sh` builds the C backend and the SwiftUI binary, compiles icons with `actool`, and copies only what the launcher needs: backend, process-manager helper, rules, licenses. It does not copy a Wine app, Sparkle, or the updater. Nested Wine apps are never part of this bundle. The script does not call or patch [`app-gpui/package-app.sh`](app-gpui/package-app.sh).
 
 ## Implementation references
@@ -173,7 +173,7 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 
 - Version: [`CMakeLists.txt`](CMakeLists.txt) `project(metalsharp VERSION ...)`.
 - Backend build: [`app/src-c/Makefile`](app/src-c/Makefile) `VARIANT=regular|fex`. FEX needs its own `BUILD_DIR`.
-- Icon source: [`app-gpui/assets/metalsharp-liquid-glass.icon/`](app-gpui/assets/metalsharp-liquid-glass.icon/). Logo: [`app-gpui/assets/metalsharp-logo.png`](app-gpui/assets/metalsharp-logo.png).
+- Icon source: [`app-swiftui/assets/metalsharp-swiftui.icon/`](app-swiftui/assets/metalsharp-swiftui.icon/). The original [`app-gpui/assets/metalsharp-liquid-glass.icon/`](app-gpui/assets/metalsharp-liquid-glass.icon/) stays unchanged. Logo: [`app-gpui/assets/metalsharp-logo.png`](app-gpui/assets/metalsharp-logo.png).
 - Helper build output already in tree or produced by [`scripts/tools/native/build-helper.sh`](scripts/tools/native/build-helper.sh): [`app/native/metalsharp-process-manager-helper`](app/native/metalsharp-process-manager-helper).
 - Rules: [`configs/mtsp-rules.toml`](configs/mtsp-rules.toml), [`configs/mtsp-rules-fex.toml`](configs/mtsp-rules-fex.toml).
 - GPUI bundle layout to copy only the launcher subset from: [`app-gpui/package-local-preview.sh`](app-gpui/package-local-preview.sh). Do not copy Wine apps, Sparkle, or `app/updater`.

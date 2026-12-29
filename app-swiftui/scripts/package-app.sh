@@ -43,7 +43,7 @@ ASSET_DIR="$APP_DIR/target/assets"
 
 ICON_TMP="$(mktemp -d "${TMPDIR:-/tmp}/metalsharp-swiftui-icon.XXXXXX")"
 trap 'rm -rf "$ICON_TMP"' EXIT
-ICON_NAME="metalsharp-liquid-glass"
+ICON_NAME="metalsharp-swiftui"
 ICON_SOURCE="$ASSET_DIR/$ICON_NAME.icon"
 ICON_OUTPUT="$ICON_TMP/compiled"
 mkdir -p "$ICON_OUTPUT"
@@ -110,7 +110,9 @@ cat > "$CONTENTS/Info.plist" <<EOF
   <key>CFBundleExecutable</key>
   <string>MetalSharp-SwiftUI</string>
   <key>CFBundleIconFile</key>
-  <string>metalsharp-liquid-glass</string>
+  <string>metalsharp-swiftui</string>
+  <key>CFBundleIconName</key>
+  <string>metalsharp-swiftui</string>
   <key>CFBundleIdentifier</key>
   <string>dev.metalsharp.swiftui</string>
   <key>CFBundleInfoDictionaryVersion</key>

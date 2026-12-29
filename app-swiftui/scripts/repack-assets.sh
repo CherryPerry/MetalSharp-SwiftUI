@@ -4,11 +4,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DEST="${1:-$ROOT/app-swiftui/target/assets}"
 ASSETS="$ROOT/app-gpui/assets"
+ICON_SOURCE="$ROOT/app-swiftui/assets/metalsharp-swiftui.icon"
 
 mkdir -p "$DEST"
-if [ -d "$ASSETS/metalsharp-liquid-glass.icon" ]; then
-  rm -rf "$DEST/metalsharp-liquid-glass.icon"
-  cp -R "$ASSETS/metalsharp-liquid-glass.icon" "$DEST/metalsharp-liquid-glass.icon"
+if [ -d "$ICON_SOURCE" ]; then
+  rm -rf "$DEST/metalsharp-swiftui.icon"
+  cp -R "$ICON_SOURCE" "$DEST/metalsharp-swiftui.icon"
 fi
 if [ -f "$ASSETS/metalsharp-logo.png" ]; then
   cp "$ASSETS/metalsharp-logo.png" "$DEST/metalsharp-logo.png"
