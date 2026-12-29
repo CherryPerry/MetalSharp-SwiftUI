@@ -12,7 +12,7 @@ Screens, backend contracts, and GPUI source pointers live in [`PLAN.md`](PLAN.md
 
 ## Isolation
 
-Edit files under `app-swiftui/` only. The one allowed change outside this folder is the fork section at the top of the root [`README.md`](../README.md). Leave the original README body unchanged.
+Edit files under `app-swiftui/` only. Allowed changes outside this folder are the fork section at the top of the root [`README.md`](../README.md) and the GitHub workflow that builds and tests this launcher. Leave the original README body unchanged.
 
 Read GPUI, backend, and packaging files as a spec. Reimplement the needed host logic in Swift. Copy assets, the process-manager helper, rules, and licenses at pack time with `scripts/repack-assets.sh` and `scripts/package-app.sh`.
 
@@ -23,7 +23,7 @@ Read GPUI, backend, and packaging files as a spec. Reimplement the needed host l
 3. Keep the `LibraryPage` enum. Enable only Windows Programs and Logs unless the task says otherwise.
 4. After a user-visible change, build with the commands in [`README.md`](README.md).
 
-Done when the changed screen matches `PLAN.md`, `swift test` passes, and `git status` shows no edits outside `app-swiftui/` except the root README fork section.
+Done when the changed screen matches `PLAN.md`, `swift test` passes, and `git status` shows no edits outside `app-swiftui/` except the root README fork section and the SwiftUI CI workflow.
 
 ## Build
 

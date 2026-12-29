@@ -45,3 +45,7 @@ open target/MetalSharp-SwiftUI.app
 `METALSHARP_VARIANT=fex ./scripts/package-app.sh` packages the FEX backend. Either backend still follows the runtime in the shared home. The bundle is `MetalSharp-SwiftUI.app` (`dev.metalsharp.swiftui`). It carries the C backend, process-manager helper, rules, and licenses. It does not carry a Wine app, Sparkle, or the updater.
 
 `scripts/repack-assets.sh` copies the SwiftUI icon from `app-swiftui/assets/` and the logo from `app-gpui/assets/` into the build on demand. The original MetalSharp icon stays unchanged.
+
+## CI
+
+GitHub Actions runs `swift test` and `scripts/package-app.sh` on pull requests and pushes to `main`. That is the only CI for this fork.

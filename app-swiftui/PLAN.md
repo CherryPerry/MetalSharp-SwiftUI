@@ -8,7 +8,7 @@ The implementer copy of this plan lives at [`app-swiftui/PLAN.md`](app-swiftui/P
 
 ## Merge isolation
 
-Touch only files under `app-swiftui/`, plus one prepend to the root [`README.md`](README.md). Everything else is read-only so later GPUI, backend, CI, and release merges stay clean.
+Touch only files under `app-swiftui/`, plus one prepend to the root [`README.md`](README.md) and the GitHub workflow that builds and tests this launcher. Everything else is read-only so later GPUI, backend, and release merges stay clean.
 
 Root [`README.md`](README.md) change, for easier upstream merges:
 
@@ -23,7 +23,7 @@ Do not edit:
 - [`app-gpui/`](app-gpui/) sources, assets, packaging, or route inventory
 - [`app/src-c/`](app/src-c/), [`app/updater/`](app/updater/), native helpers, or Wine shims
 - [`docs/`](docs/), root [`AGENTS.md`](AGENTS.md), [`CHANGELOG.md`](CHANGELOG.md)
-- [`.github/`](.github/), [`tools/`](tools/), [`CMakeLists.txt`](CMakeLists.txt), [`tools/release/set-version.sh`](tools/release/set-version.sh)
+- [`.github/`](.github/) except the SwiftUI CI workflow, [`tools/`](tools/), [`CMakeLists.txt`](CMakeLists.txt), [`tools/release/set-version.sh`](tools/release/set-version.sh)
 - Root [`.gitignore`](.gitignore)
 
 Allowed reuse, without modifying those files:
@@ -37,7 +37,7 @@ Allowed reuse, without modifying those files:
 
 Build output stays in `app-swiftui/.build/` and `app-swiftui/target/`. Ignore those with `app-swiftui/.gitignore`. Do not commit copied assets; `scripts/repack-assets.sh` writes them into the build or `.app` on demand.
 
-Build and run notes live in `app-swiftui/README.md`. Agent rules for this launcher live in [`app-swiftui/AGENTS.md`](app-swiftui/AGENTS.md). The root [`AGENTS.md`](AGENTS.md) stays unchanged so upstream merges stay clean. The root README keeps the original MetalSharp text under a new fork section. Shared docs, CI, DMG, and `set-version.sh` stay unchanged.
+Build and run notes live in `app-swiftui/README.md`. Agent rules for this launcher live in [`app-swiftui/AGENTS.md`](app-swiftui/AGENTS.md). The root [`AGENTS.md`](AGENTS.md) stays unchanged so upstream merges stay clean. The root README keeps the original MetalSharp text under a new fork section. Shared docs, DMG, and `set-version.sh` stay unchanged. CI builds and tests only the SwiftUI launcher.
 
 ## Confirmed choices
 
