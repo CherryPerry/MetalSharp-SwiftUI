@@ -1,3 +1,14 @@
+## Fork
+
+This repository is a fork of [metalsharp/MetalSharp](https://github.com/metalsharp/MetalSharp).
+
+- `origin`: [CherryPerry/MetalSharp-SwiftUI](https://github.com/CherryPerry/MetalSharp-SwiftUI)
+- `upstream`: [metalsharp/MetalSharp](https://github.com/metalsharp/MetalSharp)
+
+The light SwiftUI launcher lives in [`app-swiftui/`](app-swiftui/). Setup, Wine, and updates stay with the main MetalSharp app.
+
+---
+
 <div align="center">
 
 <p align="center">
