@@ -16,8 +16,7 @@ permissions:
 jobs:
   swiftui:
     name: Test and package SwiftUI launcher
-    # macos-26: packaging compiles the Liquid Glass icon with this Xcode's actool.
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     env:
       MACOSX_DEPLOYMENT_TARGET: '14.0'
