@@ -14,77 +14,81 @@ struct SettingsView: View {
             .navigationTitle("Settings")
         } detail: {
             Form {
-                Text(categoryDescription(pane))
-                    .foregroundStyle(.secondary)
-                switch pane {
-                case "Storage":
-                    HStack {
-                        SettingLabel(
-                            title: SettingsCopy.settings("ui.settings.dataFolder"),
-                            description: SettingsCopy.settings("ui.settingsDesc.dataFolder")
-                        )
-                        Spacer()
-                        Button(SettingsCopy.settings("ui.settings.openData")) {
-                            if let home = model.home { HostActions.openFolder(home) }
+                Section {
+                    switch pane {
+                    case "Storage":
+                        LabeledContent {
+                            HStack {
+                                Button(SettingsCopy.settings("ui.settings.openData")) {
+                                    if let home = model.home { HostActions.openFolder(home) }
+                                }
+                                Button(SettingsCopy.settings("ui.settings.openLogs")) {
+                                    if let home = model.home {
+                                        HostActions.openFolder(home.appendingPathComponent("logs"))
+                                    }
+                                }
+                            }
+                        } label: {
+                            SettingLabel(
+                                title: SettingsCopy.settings("ui.settings.dataFolder"),
+                                description: SettingsCopy.settings("ui.settingsDesc.dataFolder")
+                            )
                         }
-                        Button(SettingsCopy.settings("ui.settings.openLogs")) {
-                            if let home = model.home {
-                                HostActions.openFolder(home.appendingPathComponent("logs"))
+                        ForEach(cacheRows, id: \.lane) { row in
+                            LabeledContent {
+                                Button(SettingsCopy.settings("ui.settings.clear")) { model.clearLaneCache(row.lane) }
+                            } label: {
+                                SettingLabel(title: "\(row.name) Cache", description: SettingsCopy.text(row.description))
                             }
                         }
-                    }
-                    ForEach(cacheRows, id: \.lane) { row in
-                        HStack {
-                            SettingLabel(title: "\(row.name) Cache", description: SettingsCopy.text(row.description))
-                            Spacer()
-                            Button(SettingsCopy.settings("ui.settings.clear")) { model.clearLaneCache(row.lane) }
+                    case "Advanced":
+                        LabeledContent {
+                            Text(model.backendAlive ? SettingsCopy.settings("ui.settings.connected") : SettingsCopy.settings("ui.settings.offline"))
+                        } label: {
+                            SettingLabel(
+                                title: "Backend",
+                                description: SettingsCopy.text("Manages game launches and your connected libraries.")
+                            )
+                        }
+                        LabeledContent {
+                            Button("Restart backend") { model.restartBackend() }
+                        } label: {
+                            SettingLabel(
+                                title: "Restart backend",
+                                description: SettingsCopy.text("Restart game services if a launcher stops responding.")
+                            )
+                        }
+                        LabeledContent {
+                            Button(SettingsCopy.settings("ui.settings.forceKill")) { model.forceKill() }
+                        } label: {
+                            SettingLabel(
+                                title: SettingsCopy.settings("ui.settings.forceKill"),
+                                description: SettingsCopy.settings("ui.settingsDesc.forceKill")
+                            )
+                        }
+                    default:
+                        Toggle(isOn: Binding(
+                            get: { model.showHidden },
+                            set: { model.setShowHidden($0) }
+                        )) {
+                            SettingLabel(
+                                title: "Show hidden programs",
+                                description: SettingsCopy.hiddenProgramsDescription(count: model.hidden.count)
+                            )
+                        }
+                        LabeledContent {
+                            Button(SettingsCopy.settings("ui.settings.openData")) {
+                                if let home = model.home { HostActions.openFolder(home) }
+                            }
+                        } label: {
+                            SettingLabel(
+                                title: SettingsCopy.settings("ui.settings.dataFolder"),
+                                description: SettingsCopy.settings("ui.settingsDesc.dataFolder")
+                            )
                         }
                     }
-                case "Advanced":
-                    LabeledContent {
-                        Text(model.backendAlive ? SettingsCopy.settings("ui.settings.connected") : SettingsCopy.settings("ui.settings.offline"))
-                    } label: {
-                        SettingLabel(
-                            title: "Backend",
-                            description: SettingsCopy.text("Manages game launches and your connected libraries.")
-                        )
-                    }
-                    HStack {
-                        SettingLabel(
-                            title: "Restart backend",
-                            description: SettingsCopy.text("Restart game services if a launcher stops responding.")
-                        )
-                        Spacer()
-                        Button("Restart backend") { model.restartBackend() }
-                    }
-                    HStack {
-                        SettingLabel(
-                            title: SettingsCopy.settings("ui.settings.forceKill"),
-                            description: SettingsCopy.settings("ui.settingsDesc.forceKill")
-                        )
-                        Spacer()
-                        Button(SettingsCopy.settings("ui.settings.forceKill")) { model.forceKill() }
-                    }
-                default:
-                    Toggle(isOn: Binding(
-                        get: { model.showHidden },
-                        set: { model.setShowHidden($0) }
-                    )) {
-                        SettingLabel(
-                            title: "Show hidden programs",
-                            description: SettingsCopy.hiddenProgramsDescription(count: model.hidden.count)
-                        )
-                    }
-                    HStack {
-                        SettingLabel(
-                            title: SettingsCopy.settings("ui.settings.dataFolder"),
-                            description: SettingsCopy.settings("ui.settingsDesc.dataFolder")
-                        )
-                        Spacer()
-                        Button(SettingsCopy.settings("ui.settings.openData")) {
-                            if let home = model.home { HostActions.openFolder(home) }
-                        }
-                    }
+                } header: {
+                    Text(categoryDescription(pane)).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             .formStyle(.grouped)

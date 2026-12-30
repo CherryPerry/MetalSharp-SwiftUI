@@ -121,6 +121,25 @@ final class ProgramSettingsTests: XCTestCase {
         XCTAssertEqual(settings.drafts.launchArgs, #"-windowed "My Mod""#)
     }
 
+    func testSavingDraftsSendsOnlyChanges() async {
+        let settings = await open(program("a", ["user_launch_args": ["-w"]]))
+        settings.drafts.name = "  "
+        settings.saveName()
+        settings.saveLaunchArgs()
+        settings.saveDLLOverrides()
+        settings.saveEnv()
+        await settings.settled()
+        XCTAssertEqual(settings.drafts.name, "A")
+        XCTAssertNil(settings.notice)
+        XCTAssertTrue(backend.calls("POST /game-tuning").isEmpty)
+
+        settings.drafts.name = "Renamed"
+        settings.saveName()
+        settings.saveName()
+        await settings.settled()
+        XCTAssertEqual(backend.calls("POST /sharp-library/rename").count, 1)
+    }
+
     func testSharedPreference() async {
         let settings = await open(program("a", ["window_mode": "windowed"]))
         XCTAssertEqual(settings.preference(.windowMode), "windowed")

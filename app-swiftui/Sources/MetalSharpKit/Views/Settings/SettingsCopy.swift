@@ -31,15 +31,6 @@ enum SettingsCopy {
         }
     }
 
-    static func launchExecutableDescription(path: String) -> String {
-        let name = URL(fileURLWithPath: path).lastPathComponent
-        if name.isEmpty {
-            return text("The program MetalSharp starts for this game: Automatically detected.")
-        }
-        return text("The program MetalSharp starts for this game: {0}.")
-            .replacingOccurrences(of: "{0}", with: name)
-    }
-
     private static func load() {
         lock.lock()
         defer { lock.unlock() }
@@ -88,19 +79,13 @@ enum SettingsCopy {
     }
 }
 
+/// A control's label in a grouped `Form`, which styles the second text as a subtitle.
 struct SettingLabel: View {
     var title: String
     var description: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-            if !description.isEmpty {
-                Text(description)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
+        Text(title)
+        Text(description)
     }
 }

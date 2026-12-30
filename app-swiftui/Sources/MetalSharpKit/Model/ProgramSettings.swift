@@ -202,20 +202,27 @@ final class ProgramSettings: ObservableObject, Identifiable {
 
     func saveName() {
         let name = drafts.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty else {
+            drafts.name = app.name
+            return
+        }
         drafts.name = name
-        apply(.name(name))
+        if name != app.name { apply(.name(name)) }
     }
 
     func saveLaunchArgs() {
         let args = LaunchArgs.parse(drafts.launchArgs)
         drafts.launchArgs = LaunchArgs.format(args)
-        apply(.launchArgs(args))
+        if args != app.userLaunchArgs { apply(.launchArgs(args)) }
     }
 
-    func saveDLLOverrides() { apply(.dllOverrides(drafts.dllOverrides)) }
+    func saveDLLOverrides() {
+        if drafts.dllOverrides != tuning.dllOverrides { apply(.dllOverrides(drafts.dllOverrides)) }
+    }
 
-    func saveEnv() { apply(.env(drafts.env)) }
+    func saveEnv() {
+        if drafts.env != tuning.env { apply(.env(drafts.env)) }
+    }
 
     func saveCoverPosition() {
         guard drafts.coverX != app.coverPositionX || drafts.coverY != app.coverPositionY else { return }
