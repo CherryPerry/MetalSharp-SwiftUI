@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 
+@MainActor
 public enum MetalSharpLauncher {
     public static func main() {
         MetalSharpApp.main()

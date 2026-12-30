@@ -2,9 +2,6 @@ import Foundation
 
 /// What the running backend's `/status` says about its runtime.
 struct Variant: Equatable {
-    /// The active session's flags, for views that have no session of their own.
-    static var shared = Variant()
-
     let isFex: Bool
     let fexHasD3DMetal: Bool
     let crossArchitectureAvailable: Bool

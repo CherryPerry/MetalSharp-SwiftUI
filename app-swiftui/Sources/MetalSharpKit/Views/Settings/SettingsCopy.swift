@@ -2,21 +2,17 @@ import Foundation
 import SwiftUI
 
 enum SettingsCopy {
-    private static let lock = NSLock()
-    private static var loaded = false
-    private static var english: [String: String] = [:]
-    private static var settingsEnglish: [String: String] = [:]
+    private static let english = readMap(named: "locales/en.json")
+    private static let settingsEnglish = readObject(named: "settings-locales.json")?["en"] as? [String: String] ?? [:]
 
     /// English text from the original GPUI locale file. The key is the English source string.
     static func text(_ englishKey: String) -> String {
-        load()
-        return collapse(english[englishKey] ?? englishKey)
+        collapse(english[englishKey] ?? englishKey)
     }
 
     /// English text from the original Settings locale file.
     static func settings(_ key: String) -> String {
-        load()
-        return collapse(settingsEnglish[key] ?? key)
+        collapse(settingsEnglish[key] ?? key)
     }
 
     static func hiddenProgramsDescription(count: Int) -> String {
@@ -28,19 +24,6 @@ enum SettingsCopy {
         default:
             return text("Games hidden in Game Settings > Presentation are listed again. {0} games are hidden.")
                 .replacingOccurrences(of: "{0}", with: "\(count)")
-        }
-    }
-
-    private static func load() {
-        lock.lock()
-        defer { lock.unlock() }
-        if loaded { return }
-        loaded = true
-        english = readMap(named: "locales/en.json")
-        if let root = readObject(named: "settings-locales.json"),
-           let en = root["en"] as? [String: String]
-        {
-            settingsEnglish = en
         }
     }
 

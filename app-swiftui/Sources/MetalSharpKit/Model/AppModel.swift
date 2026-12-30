@@ -75,6 +75,7 @@ final class AppModel: ObservableObject {
     }
 
     var home: URL? { backend?.home }
+    var variant: Variant { backend?.variant ?? Variant() }
     private var client: BackendClient? { backend?.client }
 
     var selected: SharpApp? { apps.first { $0.id == selectedId } }
@@ -103,7 +104,6 @@ final class AppModel: ObservableObject {
         backend = next
         backendAlive = next != nil
         guard let next else { return }
-        Variant.shared = next.variant
         let state = UIState.load(home: next.home)
         hidden = state.hidden
         showHidden = state.showHidden

@@ -12,10 +12,10 @@ struct ProgramDetailView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             Text(app.name).font(.title2)
             Picker("Lane", selection: Binding(
-                get: { Variant.shared.engineLane(app.engine) },
+                get: { model.variant.engineLane(app.engine) },
                 set: { model.setEngine(app, engine: $0) }
             )) {
-                ForEach(Variant.shared.appEngineOptions(), id: \.0) { option in
+                ForEach(model.variant.appEngineOptions(), id: \.0) { option in
                     Text(option.1).tag(option.0)
                 }
             }

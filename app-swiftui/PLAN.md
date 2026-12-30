@@ -99,7 +99,7 @@ flowchart TD
 - `ProgramSettings`: the settings of one program, shared by the Program Settings and Tools windows.
 - `BackendHost`: start `app/src-c/build/metalsharp-backend` in development, or the backend copied into the SwiftUI bundle. Wait for `GET /status`, stop it on quit, never adopt a foreign listener. Production launch replaces a stale `metalsharp-backend` on the shared socket, same as the Rust app. `--connected-validation` uses an isolated home and `X-MetalSharp-Client-Token`.
 - Wine is not inside the SwiftUI bundle. Launches use the runtime the main app already installed under the shared home.
-- `Variant`: an immutable value built from the `/status` flags, which maps saved lane ids. `AppModel` copies it into `Variant.shared` for older readers. Windows-program lanes are D3DMetal, Mullion, VKD3D / DXVK, OpenGL. MetalVR stays off this list, as in [`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs).
+- `Variant`: an immutable value built from the `/status` flags, which maps saved lane ids. Views read it from `AppModel.variant`. Windows-program lanes are D3DMetal, Mullion, VKD3D / DXVK, OpenGL. MetalVR stays off this list, as in [`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs).
 - Host actions that are not HTTP: `NSOpenPanel`, Finder `open`, clipboard, Wine process shutdown on quit, process-manager helper.
 
 Layout, all new files under `app-swiftui/`:

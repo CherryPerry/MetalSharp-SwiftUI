@@ -46,9 +46,9 @@ enum WineShutdown {
     }
 
     private static func executablePath(_ pid: pid_t) -> URL? {
-        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        var buffer = [UInt8](repeating: 0, count: Int(MAXPATHLEN) * 4)
         let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
         guard length > 0 else { return nil }
-        return URL(fileURLWithPath: String(cString: buffer))
+        return URL(fileURLWithPath: String(decoding: buffer.prefix(Int(length)), as: UTF8.self))
     }
 }

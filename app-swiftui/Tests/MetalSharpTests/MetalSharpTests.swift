@@ -23,17 +23,17 @@ final class MetalSharpTests: XCTestCase {
     }
 
     func testSavedAutoLaneIsOpenGL() {
-        XCTAssertEqual(Variant.shared.engineLane("auto"), "wine_bare")
-        XCTAssertEqual(Variant.shared.engineLane(""), "wine_bare")
-        XCTAssertEqual(Variant.shared.x86_64Pipeline("m32"), "wine_bare")
-        XCTAssertEqual(Variant.shared.x86_64Pipeline("dxvk"), "vkd3d")
-        XCTAssertFalse(Variant.shared.appEngineOptions().contains(where: { $0.0 == "metalvr" }))
+        XCTAssertEqual(Variant().engineLane("auto"), "wine_bare")
+        XCTAssertEqual(Variant().engineLane(""), "wine_bare")
+        XCTAssertEqual(Variant().x86_64Pipeline("m32"), "wine_bare")
+        XCTAssertEqual(Variant().x86_64Pipeline("dxvk"), "vkd3d")
+        XCTAssertFalse(Variant().appEngineOptions().contains(where: { $0.0 == "metalvr" }))
     }
 
     func testFexD3DMetalLaneDependsOnRuntime() {
-        XCTAssertEqual(Variant.shared.fexLane("d3dmetal", d3dmetal: true), "d3dmetal")
-        XCTAssertEqual(Variant.shared.fexLane("d3dmetal", d3dmetal: false), "vkd3d")
-        XCTAssertEqual(Variant.shared.fexLane("gptk", d3dmetal: false), "vkd3d")
+        XCTAssertEqual(Variant().fexLane("d3dmetal", d3dmetal: true), "d3dmetal")
+        XCTAssertEqual(Variant().fexLane("d3dmetal", d3dmetal: false), "vkd3d")
+        XCTAssertEqual(Variant().fexLane("gptk", d3dmetal: false), "vkd3d")
     }
 
     func testValidationHomeRejectsProductionPaths() {

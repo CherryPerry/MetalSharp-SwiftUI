@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 final class BackendHost: RunningBackend, @unchecked Sendable {
-    private var process: Process?
+    private let process: Process
     let client: BackendClient
     let variant: Variant
     private let binaryName: String
@@ -14,7 +14,7 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
         self.binaryName = config.binary.lastPathComponent
     }
 
-    var isRunning: Bool { process?.isRunning ?? false }
+    var isRunning: Bool { process.isRunning }
 
     static func start(_ config: HostConfig, launch: PendingLaunch = PendingLaunch()) async throws -> BackendHost {
         let socket = config.socket
@@ -111,9 +111,8 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
     }
 
     func stop() {
-        guard let process, process.isRunning else { return }
+        guard process.isRunning else { return }
         Self.stop(process)
-        self.process = nil
     }
 
     private static func stop(_ process: Process) {
@@ -130,7 +129,7 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
     }
 
     func terminateDetached() {
-        guard let process, process.isRunning else { return }
+        guard process.isRunning else { return }
         let pid = process.processIdentifier
         kill(pid, SIGTERM)
         let name = binaryName.replacingOccurrences(of: "'", with: "")
@@ -145,7 +144,6 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
         watchdog.standardOutput = FileHandle.nullDevice
         watchdog.standardError = FileHandle.nullDevice
         try? watchdog.run()
-        self.process = nil
     }
 
     private static func socketInUse(_ socket: URL) -> Bool {
