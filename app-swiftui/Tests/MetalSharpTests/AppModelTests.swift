@@ -59,6 +59,15 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(model.banner)
     }
 
+    func testHiddenProgramsPersist() {
+        let app = model.apps[0]
+        model.setHidden(app, true)
+        XCTAssertTrue(model.isHidden(app))
+        XCTAssertEqual(UIState.load(home: fixture.home).hidden, [app.hideKey])
+        model.setHidden(app, false)
+        XCTAssertFalse(model.isHidden(app))
+    }
+
     func testFailedForceQuitIsShown() async {
         backend.fail("POST /games/force-quit")
         model.forceQuitGames()

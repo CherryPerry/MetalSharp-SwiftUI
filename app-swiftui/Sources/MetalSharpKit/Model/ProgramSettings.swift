@@ -90,15 +90,6 @@ final class ProgramSettings: ObservableObject, Identifiable {
         }
     }
 
-    /// What the library around these settings provides.
-    struct Library {
-        var refresh: () async -> Void = {}
-        var dropCover: (String) -> Void = { _ in }
-        var isHidden: (SharpApp) -> Bool = { _ in false }
-        var setHidden: (SharpApp, Bool) -> Void = { _, _ in }
-        var report: (SharpApp, GameTuning) throws -> URL = { _, _ in throw BackendError.transport("No report") }
-    }
-
     static let frameRateChoices = [0, 30, 60]
 
     nonisolated let id: String
@@ -108,16 +99,15 @@ final class ProgramSettings: ObservableObject, Identifiable {
     @Published var drafts = Drafts()
     @Published private(set) var cacheSizes: [String: Int] = [:]
     @Published private(set) var busy = false
-    @Published private(set) var hidden: Bool
     @Published var notice: SettingsNotice?
 
     private let client: BackendClient
-    private let library: Library
+    private weak var library: AppModel?
     private var saved: Values
     private var queue: [SettingsChange] = []
     private var worker: Task<Void, Never>?
 
-    init(app: SharpApp, client: BackendClient, variant: Variant, library: Library = Library()) {
+    init(app: SharpApp, client: BackendClient, variant: Variant, library: AppModel? = nil) {
         id = app.id
         self.client = client
         self.variant = variant
@@ -126,7 +116,6 @@ final class ProgramSettings: ObservableObject, Identifiable {
         saved = initial
         values = initial
         drafts = Drafts(initial)
-        hidden = library.isHidden(app)
     }
 
     var app: SharpApp { values.app }
@@ -317,7 +306,7 @@ final class ProgramSettings: ObservableObject, Identifiable {
             return false
         }
         if let confirmation { notice = SettingsNotice(text: confirmation) }
-        if touchesLibrary { Task { await library.refresh() } }
+        if touchesLibrary { Task { await library?.refreshLibrary() } }
         return true
     }
 
@@ -363,40 +352,35 @@ final class ProgramSettings: ObservableObject, Identifiable {
     func setExecutable(_ file: URL) async {
         await perform("Request failed", success: "Launch executable updated") {
             try await client.setExecutable(file, for: id)
-            await library.refresh()
+            await library?.refreshLibrary()
         }
     }
 
     func setCover(_ file: URL) async {
         await perform("Request failed", success: "Cover updated") {
             try await client.setCover(file, for: id)
-            library.dropCover(id)
-            await library.refresh()
+            library?.dropCover(of: id)
+            await library?.refreshLibrary()
         }
     }
 
     func runD3DMetal(_ action: D3DMetalAction, bottle: Bottle) async {
         await perform("\(action.title) failed", success: "\(action.title) complete") {
             try await client.runD3DMetal(action, bottle: bottle, app: app)
-            await library.refresh()
+            await library?.refreshLibrary()
         }
     }
 
     func remove() async {
         await perform("Request failed") {
             try await client.uninstall(id)
-            await library.refresh()
+            await library?.refreshLibrary()
         }
-    }
-
-    func setHidden(_ value: Bool) {
-        library.setHidden(app, value)
-        hidden = value
     }
 
     func reportProblem() {
         do {
-            let zip = try library.report(app, saved.tuning)
+            guard let zip = try library?.reportProblem(with: app, tuning: saved.tuning) else { return }
             notice = SettingsNotice(text: "Wrote \(zip.lastPathComponent) to the Desktop")
         } catch {
             notice = SettingsNotice(text: error.localizedDescription, isError: true)

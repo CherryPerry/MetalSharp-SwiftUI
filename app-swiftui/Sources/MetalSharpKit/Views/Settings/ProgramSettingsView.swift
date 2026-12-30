@@ -103,6 +103,7 @@ struct ProgramSettingsView: View {
 }
 
 private struct ProgramSettingsForm: View {
+    @EnvironmentObject private var model: AppModel
     @ObservedObject var settings: ProgramSettings
     @Environment(\.openWindow) private var openWindow
     @State private var tab: GameSettingsTab = .graphics
@@ -477,7 +478,7 @@ private struct ProgramSettingsForm: View {
                     description: SettingsCopy.text("Holds the game to this screen shape, full screen with black bars. Try 16:9 when a game is cut off or misplaced on a MacBook display. Not used in Windowed mode or with a resolution set.")
                 )
             }
-            Toggle(isOn: Binding(get: { settings.hidden }, set: { settings.setHidden($0) })) {
+            Toggle(isOn: Binding(get: { model.isHidden(settings.app) }, set: { model.setHidden(settings.app, $0) })) {
                 SettingLabel(
                     title: "Hide this program",
                     description: SettingsCopy.text("Takes this game off its store page. Settings > General > Show hidden games lists hidden games again.")

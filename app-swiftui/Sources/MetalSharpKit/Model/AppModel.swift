@@ -285,24 +285,23 @@ final class AppModel: ObservableObject {
     /// Pins the settings windows to `app` until settings are opened for another program.
     func openSettings(for app: SharpApp) {
         guard let backend, settings?.id != app.id else { return }
-        let home = backend.home
-        let library = ProgramSettings.Library(
-            refresh: { [weak self] in await self?.refreshLibrary() },
-            dropCover: { [weak self] in self?.covers[$0] = nil },
-            isHidden: { [weak self] in self?.hidden.contains($0.hideKey) ?? false },
-            setHidden: { [weak self] app, hide in self?.setHidden(app, hide) },
-            report: { app, tuning in
-                let zip = try ProblemReport.write(home: home, app: app, tuning: tuning, version: "1.15.0")
-                HostActions.openFile(zip)
-                return zip
-            }
-        )
-        let opened = ProgramSettings(app: app, client: backend.client, variant: backend.variant, library: library)
+        let opened = ProgramSettings(app: app, client: backend.client, variant: backend.variant, library: self)
         settings = opened
         Task { await opened.load() }
     }
 
-    private func setHidden(_ app: SharpApp, _ hide: Bool) {
+    func dropCover(of id: String) { covers[id] = nil }
+
+    func reportProblem(with app: SharpApp, tuning: GameTuning) throws -> URL? {
+        guard let home else { return nil }
+        let zip = try ProblemReport.write(home: home, app: app, tuning: tuning, version: "1.15.0")
+        HostActions.openFile(zip)
+        return zip
+    }
+
+    func isHidden(_ app: SharpApp) -> Bool { hidden.contains(app.hideKey) }
+
+    func setHidden(_ app: SharpApp, _ hide: Bool) {
         guard let home else { return }
         if hide { hidden.insert(app.hideKey) } else { hidden.remove(app.hideKey) }
         UIState(hidden: hidden, showHidden: showHidden).save(home: home)
