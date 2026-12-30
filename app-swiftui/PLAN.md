@@ -31,7 +31,6 @@ Allowed reuse, without modifying those files:
 - Read version from `CMakeLists.txt`
 - Run `make -C app/src-c` and `make -C app/src-c VARIANT=fex BUILD_DIR=...`
 - Copy assets from `app-gpui/assets/` at pack or run time
-- Compile packed-game launcher sources from `app-gpui/game-app/` if pack-as-`.app` is kept
 - Copy the process-manager helper, rules, and licenses into the light bundle when those features need them
 - Read GPUI behavior as a spec; reimplement the needed host logic in Swift
 
@@ -176,7 +175,7 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 ### Program settings
 
 - `ProgramSettings` is created by `AppModel.openSettings(for:)` and stays on that program until Settings is opened for another. It goes away when the program is removed or the session leaves ready.
-- Loading reads tuning, `/config`, MetalFX, frame rate, caches, and pack status together. Only a failed tuning load blocks the controls.
+- Loading reads tuning, `/config`, MetalFX, frame rate, and caches together. Only a failed tuning load blocks the controls.
 - Views call `apply(_:)` with a `SettingsChange`. Changes show at once, save one at a time in order, and roll back when rejected. Environment edits are computed from the latest saved value.
 - Tuning key for Windows programs: provider `windows`, id = sharp app id ([`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) `tuning_key` 256-271).
 - Load: `GET /game-tuning?provider=windows&id=` ([`app-gpui/src/ui_live.rs`](app-gpui/src/ui_live.rs) 2523-2545). Model `GameTuning` (216-238) and `from_response` (243+).
@@ -187,7 +186,6 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 - Tabs: `game_settings_tabs` (298-330). Windows programs use Graphics, Runtime, Advanced, Presentation, Storage, Uninstall. No Headset.
 - Resolutions: `RESOLUTIONS` (19-24).
 - Caches: `POST /cache/game-size` and `POST /cache/game-clear` with [`library_model.rs`](app-gpui/src/library_model.rs) `cache_request` (275-291): `appid: 0`, `gameDir`, `executable`.
-- Pack app: `packed_app_ref` is `("windows", id)` (308). `POST /pack-app/status|create|remove` ([`app-gpui/src/ui_live.rs`](app-gpui/src/ui_live.rs) 3412-3485). Create body includes `kind`, `id`, `name`, `executablePath`.
 - Mod loader scan: [`app-gpui/src/mod_loader.rs`](app-gpui/src/mod_loader.rs) `BY_MARKER` (19+). Save resulting DLL overrides through `/game-tuning`.
 - Problem report: [`app-gpui/src/problem_report.rs`](app-gpui/src/problem_report.rs). Zip locally; upload nothing. Redact with the same idea as `diagnostics::redact_line`.
 
@@ -372,7 +370,7 @@ Remove asks for confirmation in the same window, then `POST /sharp-library/unins
 
 Implement from: `ui_game_settings.rs` tabs and `WINE_TOOLS`, `ui_live::load_game_settings` / `save_game_tuning`, `mullion_switches.rs`, `library_model::tuning_key`.
 
-Window with a source list, same groups as [`app-gpui/src/ui_game_settings.rs`](app-gpui/src/ui_game_settings.rs), minus Headset and Steam-only rows. It stays on the program it was opened for while the library selection changes. Controls are disabled until tuning loads, and a failed load offers Retry. Typed text is kept until saved, even when another setting saves. Errors and confirmations show in the window. Saves go to `GET/POST /game-tuning`, `POST /sharp-library/set-preferences`, `POST /sharp-library/set-launch-args`, `/config`, `/metalfx/*`, `/framerate`, `/cache/game-*`, `/pack-app/*`.
+Window with a source list, same groups as [`app-gpui/src/ui_game_settings.rs`](app-gpui/src/ui_game_settings.rs), minus Headset, pack as `.app`, and Steam-only rows. It stays on the program it was opened for while the library selection changes. Controls are disabled until tuning loads, and a failed load offers Retry. Typed text is kept until saved, even when another setting saves. Errors and confirmations show in the window. Saves go to `GET/POST /game-tuning`, `POST /sharp-library/set-preferences`, `POST /sharp-library/set-launch-args`, `/config`, `/metalfx/*`, `/framerate`, `/cache/game-*`.
 
 FEX-only rows (CrossArchitecture, EAC/Linux engine, MoltenVK ray tracing) appear only when `/status` says that runtime has them.
 
@@ -392,7 +390,7 @@ FEX-only rows (CrossArchitecture, EAC/Linux engine, MoltenVK ray tracing) appear
 - Graphics: sync, MetalFX, HUD, lane, Mullion switches, OpenGL/Vulkan renderer, RTX Remix, D3DMetal cache when available
 - Runtime: launch executable, controller input (Shared, Off, Xbox, DirectInput), Report a problem
 - Advanced: launch args, Wine tools (`POST /game-tuning/tool`), DLL overrides, Windows version, CPU cores, low priority, environment, mod-loader scan of the install folder
-- Display: name, window mode (Shared, Default, Windowed, Fullscreen), resolution with a Shared choice, FPS limit on Mullion (Off, 30, 60), Retina, aspect, hide, pack as `.app`
+- Display: name, window mode (Shared, Default, Windowed, Fullscreen), resolution with a Shared choice, FPS limit on Mullion (Off, 30, 60), Retina, aspect, hide
 - Storage: per-lane cache size and Remove
 - Remove: Remove from Library
 

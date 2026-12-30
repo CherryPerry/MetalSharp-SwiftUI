@@ -479,19 +479,6 @@ private struct ProgramSettingsForm: View {
                     description: SettingsCopy.text("Takes this game off its store page. Settings > General > Show hidden games lists hidden games again.")
                 )
             }
-            LabeledContent {
-                if settings.packedAppPath != nil {
-                    Button("Remove packed app") { Task { await settings.unpack() } }.disabled(settings.busy)
-                } else {
-                    Button("Pack as .app") { Task { await settings.pack() } }.disabled(settings.busy)
-                }
-            } label: {
-                SettingLabel(
-                    title: "Standalone app",
-                    description: settings.packedAppPath
-                        ?? SettingsCopy.text("The game as its own app, which opens from Applications or the Dock.")
-                )
-            }
         } header: {
             Text(tabDescription(.display)).font(.subheadline).foregroundStyle(.secondary)
         } footer: {

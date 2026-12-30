@@ -62,11 +62,10 @@ final class BackendClientTests: XCTestCase {
         let bottle = Bottle(id: "b", health: "ready", runtimeProfile: "", steamAppId: 7, gameInstallPath: "")
         _ = try await client.setupState()
         try await client.runD3DMetal(.play, bottle: bottle, app: program("a"))
-        _ = try await client.packApp(program("a"))
         try await client.clearCache(lane: "dxmt", of: program("a"))
         try await client.forceKillProcesses()
         try await client.stop("a")
-        XCTAssertEqual(backend.calls.map(\.timeout), [200, 600, 120, 60, 15, 30])
+        XCTAssertEqual(backend.calls.map(\.timeout), [200, 600, 60, 15, 30])
     }
 
     func testInstallOutcomes() async throws {

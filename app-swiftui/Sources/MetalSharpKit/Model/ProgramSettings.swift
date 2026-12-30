@@ -99,7 +99,6 @@ final class ProgramSettings: ObservableObject, Identifiable {
     @Published private(set) var values: Values
     @Published var drafts = Drafts()
     @Published private(set) var cacheSizes: [String: Int] = [:]
-    @Published private(set) var packedAppPath: String?
     @Published private(set) var busy = false
     @Published private(set) var hidden: Bool
     @Published var notice: SettingsNotice?
@@ -140,14 +139,12 @@ final class ProgramSettings: ObservableObject, Identifiable {
         async let metalFX = try? client.metalFX()
         async let frameRate = try? client.frameRateLimit()
         async let caches = try? client.cacheSizes(of: app)
-        async let packed = try? client.packedAppPath(for: id)
         let tuning: Result<GameTuning, Error>
         do { tuning = .success(try await client.tuning(for: id)) } catch { tuning = .failure(error) }
         saved.config = await config
         saved.metalFX = await metalFX
         saved.frameRate = await frameRate
         cacheSizes = await caches ?? [:]
-        packedAppPath = await packed
         switch tuning {
         case .success(let loaded):
             saved.tuning = loaded
@@ -363,19 +360,6 @@ final class ProgramSettings: ObservableObject, Identifiable {
         await perform("Could not clear the cache", success: "Cache cleared") {
             try await client.clearCache(lane: lane, of: app)
             if let sizes = try? await client.cacheSizes(of: app) { cacheSizes = sizes }
-        }
-    }
-
-    func pack() async {
-        await perform("Could not pack the app", success: "Packed \(app.name)") {
-            packedAppPath = try await client.packApp(app)
-        }
-    }
-
-    func unpack() async {
-        await perform("Could not remove the app", success: "Removed \(app.name)'s app") {
-            try await client.removePackedApp(for: id)
-            packedAppPath = nil
         }
     }
 

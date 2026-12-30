@@ -302,24 +302,6 @@ extension BackendClient {
     }
 }
 
-// MARK: Packed apps
-
-extension BackendClient {
-    func packedAppPath(for id: String) async throws -> String? {
-        let reply = try await post("/pack-app/status", ["kind": windowsProvider, "id": id])
-        return JSON.bool(reply, "packed") ? JSON.string(reply, "path") : nil
-    }
-
-    func packApp(_ app: SharpApp) async throws -> String {
-        let body = ["kind": windowsProvider, "id": app.id, "name": app.name, "executablePath": app.exeAbsolute]
-        return JSON.string(try await post("/pack-app/create", body, timeout: 120), "path")
-    }
-
-    func removePackedApp(for id: String) async throws {
-        try await post("/pack-app/remove", ["kind": windowsProvider, "id": id])
-    }
-}
-
 // MARK: Logs
 
 extension BackendClient {

@@ -25,7 +25,6 @@ final class ProgramSettingsTests: XCTestCase {
         backend.storeTuning(["env": "A=1", "dllOverrides": "d3d9=n", "launchArgs": "-ignored"])
         backend.reply("GET /framerate", ["dxmt": 60])
         backend.reply("POST /cache/game-size", ["lanes": ["dxmt": ["bytes": 5]]])
-        backend.reply("POST /pack-app/status", ["packed": true, "path": "/Applications/A.app"])
         let settings = await open(program("a", ["user_launch_args": ["-w", "My Mod"], "cover_position_x": 20]))
         XCTAssertEqual(settings.state, .loaded)
         XCTAssertEqual(settings.drafts.env, "A=1")
@@ -34,7 +33,6 @@ final class ProgramSettingsTests: XCTestCase {
         XCTAssertEqual(settings.drafts.coverX, 20)
         XCTAssertEqual(settings.frameRateLimit, 60)
         XCTAssertEqual(settings.cacheSizes, ["dxmt": 5])
-        XCTAssertEqual(settings.packedAppPath, "/Applications/A.app")
     }
 
     func testFailedLoadBlocksChangesUntilRetry() async {
@@ -166,12 +164,10 @@ final class ProgramSettingsTests: XCTestCase {
         XCTAssertEqual(settings.app.coverPositionX, 25)
     }
 
-    func testUnpackFailureIsShown() async {
-        backend.reply("POST /pack-app/status", ["packed": true, "path": "/Applications/A.app"])
-        backend.reject("POST /pack-app/remove")
+    func testClearCacheFailureIsShown() async {
+        backend.reject("POST /cache/game-clear")
         let settings = await open()
-        await settings.unpack()
-        XCTAssertEqual(settings.packedAppPath, "/Applications/A.app")
-        XCTAssertEqual(settings.notice?.text, "Could not remove the app")
+        await settings.clearCache("dxmt")
+        XCTAssertEqual(settings.notice?.text, "Could not clear the cache")
     }
 }
