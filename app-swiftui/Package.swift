@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "MetalSharp",
     platforms: [
-        .macOS(.v27)
+        .macOS(.v26)
     ],
     products: [
         .executable(name: "MetalSharp", targets: ["MetalSharp"])
