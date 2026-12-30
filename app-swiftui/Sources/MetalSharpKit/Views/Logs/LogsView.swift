@@ -52,6 +52,11 @@ struct LogsView: View {
             .padding()
         }
         .navigationTitle("Logs")
-        .task { await model.loadLogs() }
+        .task {
+            while !Task.isCancelled {
+                await model.loadLogs()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
     }
 }

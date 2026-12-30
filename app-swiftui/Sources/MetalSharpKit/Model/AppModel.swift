@@ -61,10 +61,7 @@ final class AppModel: ObservableObject {
     private var generation = 0
     private var refreshCount = 0
     private var liveTotal = 0
-    private var pollTask: Task<Void, Never>?
     private var pollingRunning = false
-    private var loadingLogs = false
-    private var sampling = false
     private var phaseWatch: AnyCancellable?
 
     init(session: BackendSession? = nil) {
@@ -93,13 +90,11 @@ final class AppModel: ObservableObject {
 
     func quit() { session.quit() }
 
+    func checkBackend() { backendAlive = session.isAlive }
+
     private func attach(_ next: ReadyBackend?) {
         generation += 1
-        pollTask?.cancel()
-        pollTask = nil
         pollingRunning = false
-        loadingLogs = false
-        sampling = false
         settings = nil
         backend = next
         backendAlive = next != nil
@@ -108,7 +103,6 @@ final class AppModel: ObservableObject {
         hidden = state.hidden
         showHidden = state.showHidden
         Task { await refreshLibrary(reportErrors: true) }
-        startPolling()
     }
 
     // MARK: Library
@@ -360,14 +354,13 @@ final class AppModel: ObservableObject {
     // MARK: Logs
 
     func loadLogs() async {
-        guard let client, !loadingLogs else { return }
+        guard let client else { return }
         let started = generation
-        loadingLogs = true
         let stream = try? await client.logStream(after: liveTotal)
         let files = try? await client.logFiles()
         let reports = try? await client.crashReports()
-        guard started == generation else { return }
-        loadingLogs = false
+        // The transport ignores cancellation, so a load from a closed page must not apply late.
+        guard started == generation, !Task.isCancelled else { return }
         if let stream {
             if !stream.lines.isEmpty { liveLines.append(contentsOf: stream.lines.map(Diagnostics.redactLine)) }
             if let total = stream.total { liveTotal = total }
@@ -418,32 +411,13 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func sampleProcesses() {
-        guard let backend, !sampling else { return }
+    func sampleProcesses() async {
+        guard let backend else { return }
         let started = generation
-        sampling = true
-        Task.detached {
-            let sample = ProcessSampler.sample(resources: backend.resources, home: backend.home)
-            await MainActor.run {
-                guard started == self.generation else { return }
-                self.sampling = false
-                self.processSample = sample
-            }
-        }
-    }
-
-    private func startPolling() {
-        pollTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
-                guard let self, !Task.isCancelled else { return }
-                self.backendAlive = self.session.isAlive
-                switch self.page {
-                case .windowsPrograms: Task { await self.refreshRunning() }
-                case .logs: Task { await self.loadLogs() }
-                default: break
-                }
-            }
-        }
+        let sample = await Task.detached {
+            ProcessSampler.sample(resources: backend.resources, home: backend.home)
+        }.value
+        guard started == generation, !Task.isCancelled else { return }
+        processSample = sample
     }
 }

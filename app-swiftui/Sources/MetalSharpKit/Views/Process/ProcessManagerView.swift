@@ -21,13 +21,10 @@ struct ProcessManagerView: View {
             Button("Force Quit Programs") { model.forceQuitGames() }
         }
         .padding()
-        .onAppear {
-            model.sampleProcesses()
-        }
         .task {
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 1_500_000_000)
-                model.sampleProcesses()
+                await model.sampleProcesses()
+                try? await Task.sleep(for: .seconds(1.5))
             }
         }
     }

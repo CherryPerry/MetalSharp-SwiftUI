@@ -95,6 +95,12 @@ struct SettingsView: View {
             .navigationTitle(pane)
             .task { await model.loadSettingsCaches() }
         }
+        .task {
+            while !Task.isCancelled {
+                model.checkBackend()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
     }
 
     private func settingsIcon(_ pane: String) -> String {

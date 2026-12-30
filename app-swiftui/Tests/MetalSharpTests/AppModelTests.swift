@@ -66,15 +66,25 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(model.banner)
     }
 
-    func testOverlappingLogLoadsDoNotDuplicate() async {
+    func testCancelledLogLoadDoesNotDuplicate() async {
         backend.reply("GET /logs/stream", ["lines": ["one"], "total": 1])
         backend.hold("GET /logs/stream")
         let first = Task { await model.loadLogs() }
         await eventually("first load") { !self.backend.calls("GET /logs/stream").isEmpty }
-        await model.loadLogs()
+        first.cancel()
+        let second = Task { await model.loadLogs() }
+        await eventually("second load") { self.backend.calls("GET /logs/stream").count == 2 }
         backend.release("GET /logs/stream")
         await first.value
+        await second.value
         XCTAssertEqual(model.liveLines, ["one"])
+    }
+
+    func testCheckBackendNoticesExit() {
+        XCTAssertTrue(model.backendAlive)
+        fixture.hosts.last?.stop()
+        model.checkBackend()
+        XCTAssertFalse(model.backendAlive)
     }
 
     func testSettingsStayPinnedWhenSelectionChanges() async throws {

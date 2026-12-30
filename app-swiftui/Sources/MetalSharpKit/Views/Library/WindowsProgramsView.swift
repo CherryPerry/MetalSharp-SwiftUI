@@ -38,5 +38,11 @@ struct WindowsProgramsView: View {
             }
         }
         .navigationTitle("Windows Programs")
+        .task {
+            while !Task.isCancelled {
+                await model.refreshRunning()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
     }
 }

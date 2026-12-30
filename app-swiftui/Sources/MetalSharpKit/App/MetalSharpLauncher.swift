@@ -85,7 +85,6 @@ struct MetalSharpCommands: Commands {
         CommandGroup(after: .appSettings) {
             Button("Process Manager") {
                 openWindow(id: "process-manager")
-                model.sampleProcesses()
             }
             .keyboardShortcut("p", modifiers: .command)
             Button("Force Quit Programs") {
