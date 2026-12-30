@@ -41,7 +41,7 @@ struct LogsView: View {
 
             HStack {
                 Button("Open Logs Folder") {
-                    if let home = model.configHost?.home {
+                    if let home = model.home {
                         HostActions.openFolder(home.appendingPathComponent("logs"))
                     }
                 }
@@ -52,6 +52,6 @@ struct LogsView: View {
             .padding()
         }
         .navigationTitle("Logs")
-        .onAppear { model.loadLogs() }
+        .task { await model.loadLogs() }
     }
 }

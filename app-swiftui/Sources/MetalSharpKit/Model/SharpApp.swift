@@ -53,19 +53,6 @@ struct SharpApp: Identifiable, Hashable {
         )
     }
 
-    func asJSON() -> [String: Any] {
-        [
-            "id": id,
-            "name": name,
-            "exe_path": exePath,
-            "install_dir": installDir,
-            "engine": engine,
-            "bottle_id": bottleId,
-            "launch_args": launchArgs,
-            "user_launch_args": userLaunchArgs,
-        ]
-    }
-
     var exeAbsolute: String {
         if exePath.hasPrefix("/") { return exePath }
         let trimmed = installDir.hasSuffix("/") ? String(installDir.dropLast()) : installDir
@@ -105,10 +92,9 @@ struct Bottle: Identifiable, Hashable {
     }
 }
 
-struct GameTuning {
+struct GameTuning: Equatable {
     var env = ""
     var dllOverrides = ""
-    var launchArgs = ""
     var windowsVersion = "default"
     var cpuCores = 0
     var lowPriority = false
@@ -122,7 +108,6 @@ struct GameTuning {
         var tuning = GameTuning()
         tuning.env = JSON.string(value, "env")
         tuning.dllOverrides = JSON.string(value, "dllOverrides")
-        tuning.launchArgs = JSON.string(value, "launchArgs")
         let windows = JSON.string(value, "windowsVersion")
         tuning.windowsVersion = windows.isEmpty ? "default" : windows
         tuning.cpuCores = JSON.int(value, "cpuCores")
@@ -137,6 +122,24 @@ struct GameTuning {
         tuning.vulkanRenderer = vk.isEmpty ? "moltenvk" : vk
         tuning.eac = JSON.bool(value, "eac")
         return tuning
+    }
+
+    func fields(changedFrom saved: GameTuning) -> [String: Any] {
+        var fields: [String: Any] = [:]
+        func add<T: Equatable>(_ key: String, _ field: KeyPath<GameTuning, T>) {
+            if self[keyPath: field] != saved[keyPath: field] { fields[key] = self[keyPath: field] }
+        }
+        add("env", \.env)
+        add("dllOverrides", \.dllOverrides)
+        add("windowsVersion", \.windowsVersion)
+        add("cpuCores", \.cpuCores)
+        add("lowPriority", \.lowPriority)
+        add("retina", \.retina)
+        add("aspectRatio", \.aspectRatio)
+        add("openglRenderer", \.openglRenderer)
+        add("vulkanRenderer", \.vulkanRenderer)
+        add("eac", \.eac)
+        return fields
     }
 }
 

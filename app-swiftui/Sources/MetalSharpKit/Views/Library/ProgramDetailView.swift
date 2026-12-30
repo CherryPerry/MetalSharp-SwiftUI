@@ -26,7 +26,7 @@ struct ProgramDetailView: View {
                     .keyboardShortcut(.defaultAction)
             }
             Button("Settings") {
-                model.loadProgramSettings()
+                model.openSettings(for: app)
                 openWindow(id: "program-settings")
             }
             Spacer()

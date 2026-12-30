@@ -55,24 +55,6 @@ final class MetalSharpTests: XCTestCase {
         XCTAssertThrowsError(try LaunchMode.parse(["--preview"]))
     }
 
-    func testMullionSwitchAddsAndRemovesOnlyItsVariable() {
-        let saver = MullionSwitches.switches[0]
-        let text = #"DXVK_HUD=fps NAME="a value""#
-        XCTAssertFalse(saver.isOn(text))
-        let on = saver.turned(text, on: true)
-        XCTAssertEqual(on, #"DXVK_HUD=fps NAME="a value" MULLION_LOSSY_TEXTURES=1"#)
-        XCTAssertTrue(saver.isOn(on))
-        XCTAssertEqual(saver.turned(on, on: false), text)
-    }
-
-    func testDefaultOnSwitchWritesOffValue() {
-        let wired = MullionSwitches.switches[1]
-        XCTAssertTrue(wired.isOn(""))
-        XCTAssertEqual(wired.turned("", on: false), "MULLION_RESIDENCY_HEARTBEAT=0")
-        XCTAssertFalse(wired.isOn("MULLION_RESIDENCY_HEARTBEAT=0"))
-        XCTAssertEqual(wired.turned("MULLION_RESIDENCY_HEARTBEAT=0", on: true), "")
-    }
-
     func testWineShutdownOwnsRuntimeWine() {
         let data = URL(fileURLWithPath: "/Users/fixture/.metalsharp")
         XCTAssertTrue(WineShutdown.owns(

@@ -25,10 +25,10 @@ struct SettingsView: View {
                         )
                         Spacer()
                         Button(SettingsCopy.settings("ui.settings.openData")) {
-                            if let home = model.configHost?.home { HostActions.openFolder(home) }
+                            if let home = model.home { HostActions.openFolder(home) }
                         }
                         Button(SettingsCopy.settings("ui.settings.openLogs")) {
-                            if let home = model.configHost?.home {
+                            if let home = model.home {
                                 HostActions.openFolder(home.appendingPathComponent("logs"))
                             }
                         }
@@ -82,14 +82,14 @@ struct SettingsView: View {
                         )
                         Spacer()
                         Button(SettingsCopy.settings("ui.settings.openData")) {
-                            if let home = model.configHost?.home { HostActions.openFolder(home) }
+                            if let home = model.home { HostActions.openFolder(home) }
                         }
                     }
                 }
             }
             .formStyle(.grouped)
             .navigationTitle(pane)
-            .onAppear { model.loadSettingsCaches() }
+            .task { await model.loadSettingsCaches() }
         }
     }
 
@@ -108,7 +108,7 @@ struct SettingsView: View {
             ("dxvk", "DXVK", "DXVK's state caches for games on the DXVK lane"),
             ("d3dmetal", "D3DMetal", "Metal's shader cache for games on Apple's D3DMetal lane"),
         ]
-        let present = Set(model.cacheLanes.keys)
+        let present = model.cacheLanes
         return rows.filter { present.isEmpty || present.contains($0.0) }.map { ($0.0, $0.1, $0.2) }
     }
 

@@ -1,18 +1,30 @@
 import Foundation
 
-final class Variant: @unchecked Sendable {
-    static let shared = Variant()
+/// What the running backend's `/status` says about its runtime.
+struct Variant: Equatable {
+    /// The active session's flags, for views that have no session of their own.
+    static var shared = Variant()
 
-    private let lock = NSLock()
-    private var fex = false
-    private var appFex = false
-    private var linuxHost = false
-    private var linuxHostAvailable = false
-    private var fexD3DMetal = false
-    private var crossArchitecture = false
-    private var d3dMetalCache = false
-    private var d3dMetalCacheNative = false
-    private var metalReflex = false
+    let isFex: Bool
+    let fexHasD3DMetal: Bool
+    let crossArchitectureAvailable: Bool
+    let d3dMetalCacheAvailable: Bool
+    let d3dMetalCacheNativeAvailable: Bool
+    let metalReflexAvailable: Bool
+    let linuxHostAvailableFlag: Bool
+    let isLinuxHost: Bool
+
+    init(status: [String: Any] = [:]) {
+        let fex = JSON.string(status, "variant").lowercased() == "fex"
+        isFex = fex
+        fexHasD3DMetal = JSON.bool(status, "d3dmetal_available")
+        crossArchitectureAvailable = fex && JSON.bool(status, "crossarchitecture_available")
+        d3dMetalCacheAvailable = JSON.bool(status, "d3dmetal_cache_available")
+        d3dMetalCacheNativeAvailable = JSON.bool(status, "d3dmetal_cache_native_available")
+        metalReflexAvailable = JSON.bool(status, "metal_reflex_available")
+        linuxHostAvailableFlag = JSON.bool(status, "linuxhost_available")
+        isLinuxHost = fex && JSON.bool(status, "linuxhost")
+    }
 
     static let x86_64PipelineOptions: [(String, String)] = [
         ("d3dmetal", "D3DMetal"),
@@ -29,33 +41,6 @@ final class Variant: @unchecked Sendable {
         ("wine_bare", "OpenGL"),
         ("metalvr", "MetalVR"),
     ]
-
-    var isFex: Bool { withLock { fex } }
-    var fexHasD3DMetal: Bool { withLock { fexD3DMetal } }
-    var crossArchitectureAvailable: Bool { withLock { fex && crossArchitecture } }
-    var d3dMetalCacheAvailable: Bool { withLock { d3dMetalCache } }
-    var d3dMetalCacheNativeAvailable: Bool { withLock { d3dMetalCacheNative } }
-    var metalReflexAvailable: Bool { withLock { metalReflex } }
-    var linuxHostAvailableFlag: Bool { withLock { linuxHostAvailable } }
-    var isLinuxHost: Bool { withLock { fex && linuxHost } }
-
-    func setFromReply(_ reply: [String: Any]) {
-        withLock {
-            if let on = reply["linuxhost"] as? Bool { linuxHost = on }
-            if let available = reply["linuxhost_available"] as? Bool { linuxHostAvailable = available }
-            if let available = reply["crossarchitecture_available"] as? Bool { crossArchitecture = available }
-            if let available = reply["d3dmetal_cache_available"] as? Bool { d3dMetalCache = available }
-            if let available = reply["d3dmetal_cache_native_available"] as? Bool { d3dMetalCacheNative = available }
-            if let available = reply["metal_reflex_available"] as? Bool { metalReflex = available }
-            if let available = reply["d3dmetal_available"] as? Bool { fexD3DMetal = available }
-            fex = replyIs(reply, "variant")
-            if reply["app_variant"] != nil {
-                appFex = replyIs(reply, "app_variant")
-            } else {
-                appFex = fex
-            }
-        }
-    }
 
     func engineOptions() -> [(String, String)] {
         let lanes = isFex ? fexPipelineOptionsNow() : Self.x86_64PipelineOptions
@@ -109,15 +94,5 @@ final class Variant: @unchecked Sendable {
 
     private func fexPipelineOptionsNow() -> [(String, String)] {
         fexHasD3DMetal ? Self.fexPipelineOptions : Array(Self.fexPipelineOptions.dropFirst())
-    }
-
-    private func replyIs(_ reply: [String: Any], _ key: String) -> Bool {
-        (reply[key] as? String)?.lowercased() == "fex"
-    }
-
-    private func withLock<T>(_ body: () -> T) -> T {
-        lock.lock()
-        defer { lock.unlock() }
-        return body()
     }
 }

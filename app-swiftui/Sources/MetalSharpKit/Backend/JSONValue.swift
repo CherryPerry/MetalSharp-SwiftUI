@@ -49,7 +49,7 @@ enum JSON {
     }
 
     static func array(_ value: [String: Any], _ key: String) -> [[String: Any]] {
-        value[key] as? [[String: Any]] ?? []
+        (value[key] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
     }
 
     static func strings(_ value: [String: Any], _ key: String) -> [String] {
@@ -61,19 +61,16 @@ enum JSON {
         allowed.insert(charactersIn: "-_.~")
         return text.addingPercentEncoding(withAllowedCharacters: allowed) ?? text
     }
-
-    static func formEscape(_ text: String) -> String {
-        var allowed = CharacterSet.alphanumerics
-        allowed.insert(charactersIn: "-_.~")
-        return text.addingPercentEncoding(withAllowedCharacters: allowed) ?? text
-    }
 }
 
-enum BackendError: LocalizedError {
+enum BackendError: LocalizedError, Equatable {
     case invalidRoute
     case timeout
     case transport(String)
     case http(Int, String)
+    /// The backend answered and refused the request.
+    case rejected(String?)
+    case malformedReply
 
     var errorDescription: String? {
         switch self {
@@ -82,6 +79,19 @@ enum BackendError: LocalizedError {
         case .transport(let message): return message
         case .http(let status, let message):
             return message.isEmpty ? "Backend returned HTTP \(status)" : message
+        case .rejected(let message): return message ?? "The backend refused the request"
+        case .malformedReply: return "The backend sent an unexpected reply"
+        }
+    }
+}
+
+extension Error {
+    /// What the backend said went wrong, or `fallback` when it said nothing.
+    func message(or fallback: String) -> String {
+        switch self as? BackendError {
+        case .rejected(let message?): return message
+        case .http(let status, let message): return message.isEmpty ? "Backend returned HTTP \(status)" : message
+        default: return fallback
         }
     }
 }

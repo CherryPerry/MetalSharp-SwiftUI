@@ -1,6 +1,6 @@
 import Foundation
 
-struct HostConfig {
+struct HostConfig: Sendable {
     var home: URL
     var binary: URL
     var resources: URL
@@ -8,12 +8,15 @@ struct HostConfig {
 
     var socket: URL { home.appendingPathComponent("run/backend.sock") }
 
-    static func fromEnvironment(validation: Bool) throws -> HostConfig {
-        let userHome = FileManager.default.homeDirectoryForCurrentUser
+    static func fromEnvironment(
+        validation: Bool,
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        userHome: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) throws -> HostConfig {
         let home: URL
         if validation {
-            if let override = ProcessInfo.processInfo.environment["METALSHARP_SWIFTUI_HOME"]
-                ?? ProcessInfo.processInfo.environment["METALSHARP_GPUI_HOME"]
+            if let override = environment["METALSHARP_SWIFTUI_HOME"]
+                ?? environment["METALSHARP_GPUI_HOME"]
             {
                 home = URL(fileURLWithPath: override)
             } else {
@@ -41,13 +44,13 @@ struct HostConfig {
         }
 
         let binary: URL
-        if let override = ProcessInfo.processInfo.environment["METALSHARP_SWIFTUI_BACKEND"]
-            ?? ProcessInfo.processInfo.environment["METALSHARP_GPUI_BACKEND"]
+        if let override = environment["METALSHARP_SWIFTUI_BACKEND"]
+            ?? environment["METALSHARP_GPUI_BACKEND"]
         {
             binary = URL(fileURLWithPath: override)
         } else if FileManager.default.isReadableFile(atPath: resources.appendingPathComponent("runtime/metalsharp-backend").path) {
             binary = resources.appendingPathComponent("runtime/metalsharp-backend")
-        } else if ProcessInfo.processInfo.environment["METALSHARP_VARIANT"] == "fex" {
+        } else if environment["METALSHARP_VARIANT"] == "fex" {
             binary = repo.appendingPathComponent("app/src-c/build-fex/metalsharp-backend")
         } else {
             binary = repo.appendingPathComponent("app/src-c/build/metalsharp-backend")

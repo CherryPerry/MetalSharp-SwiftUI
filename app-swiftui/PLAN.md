@@ -72,10 +72,34 @@ flowchart LR
   Backend --> Wine
 ```
 
-- `BackendClient`: Unix-socket HTTP, JSON `data ?? body`, `ok:false` surfaced as an error string. Timeouts follow GPUI (30s default, 600s launch).
+Inside the launcher:
+
+```mermaid
+flowchart TD
+  AppDelegate --> AppModel
+  RootView --> AppModel
+  AppModel --> BackendSession
+  SettingsWindows[Program Settings and Tools windows] --> ProgramSettings
+  AppModel --> ProgramSettings
+  BackendSession --> BackendHost
+  BackendSession --> BackendClient
+  AppModel --> BackendClient
+  ProgramSettings --> BackendClient
+  BackendClient -.->|BackendTransport| UnixSocketTransport
+  BackendClient -.->|BackendTransport| FakeBackend
+```
+
+[GLOSSARY.md](GLOSSARY.md) defines the terms.
+
+- `BackendClient`: one `async throws` method per backend operation, grouped by area. Routes, body keys, timeouts, and the `windows` provider live only here. Replies are `data ?? body`, decoded leniently into the types in `BackendModels.swift` and `SharpApp.swift`. Transport failures, non-2xx replies, `ok:false`, and undecodable bodies all throw `BackendError`. Timeouts follow GPUI (30s default, 600s for D3DMetal actions), plus 200s for `/setup/state`, which can wait 180s for a Wine refresh.
+- `BackendTransport`: carries one request. `UnixSocketTransport` runs the blocking socket HTTP on a concurrent queue. `FakeBackend` in the test target records requests and returns canned replies.
+- `BackendSession`: the one owner of the backend, with `start()`, `restart()`, `quit()`, and a published phase. When ready it hands out a `ReadyBackend` (client, home, resources, `Variant`). Production checks the drive and `setup.json` before starting the backend. Validation starts the backend on a fresh home first. A failed `/setup/state` and Setup required after startup both stop the backend.
+- `AppDelegate` owns `AppModel`, starts the session at launch, and quits it when the app terminates. The app has a single main window, and closing it quits the app.
+- `AppModel`: library, launch, and logs. It loads and polls while the session is ready. A failed background refresh keeps the current state, and a poll is skipped while the previous one runs.
+- `ProgramSettings`: the settings of one program, shared by the Program Settings and Tools windows.
 - `BackendHost`: start `app/src-c/build/metalsharp-backend` in development, or the backend copied into the SwiftUI bundle. Wait for `GET /status`, stop it on quit, never adopt a foreign listener. Production launch replaces a stale `metalsharp-backend` on the shared socket, same as the Rust app. `--connected-validation` uses an isolated home and `X-MetalSharp-Client-Token`.
 - Wine is not inside the SwiftUI bundle. Launches use the runtime the main app already installed under the shared home.
-- `Variant`: record `/status` flags and map saved lane ids. Windows-program lanes are D3DMetal, Mullion, VKD3D / DXVK, OpenGL. MetalVR stays off this list, as in [`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs).
+- `Variant`: an immutable value built from the `/status` flags, which maps saved lane ids. `AppModel` copies it into `Variant.shared` for older readers. Windows-program lanes are D3DMetal, Mullion, VKD3D / DXVK, OpenGL. MetalVR stays off this list, as in [`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs).
 - Host actions that are not HTTP: `NSOpenPanel`, Finder `open`, clipboard, Wine process shutdown on quit, process-manager helper.
 
 Layout, all new files under `app-swiftui/`:
@@ -83,7 +107,9 @@ Layout, all new files under `app-swiftui/`:
 - `PLAN.md`: this plan, including the implementation references
 - `AGENTS.md`: agent guide for work inside `app-swiftui/`. Keep it short. Point to `PLAN.md` for screens and backend contracts. State the light-launcher limits: shared `~/.metalsharp`, one app at a time, no setup, no Wine bundle, no Sparkle, no edits outside `app-swiftui/` except the root README fork section. Write it with the writing-for-agents rules: steps and completion criteria, one home per fact, pointers instead of copied GPUI source.
 - `Package.swift` or an Xcode project targeting macOS 14
-- `Sources/MetalSharp/` app, models, backend, views
+- `GLOSSARY.md`: the launcher's terms
+- `Sources/MetalSharpKit/` app, models, backend, views, with a thin `Sources/MetalSharp/` entry point
+- `Tests/MetalSharpTests/` tests that run without the C backend
 - `README.md` with build, run, and package commands
 - `.gitignore` for `.build/` and `target/`
 - `scripts/repack-assets.sh` copies the SwiftUI icon from [`app-swiftui/assets/`](app-swiftui/assets/) and needed files from [`app-gpui/assets/`](app-gpui/assets/) on demand: `metalsharp-logo.png`, `icon-windows.svg` if a store glyph is wanted
@@ -141,18 +167,21 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 - Cover: `POST /sharp-library/set-cover` `{"id","coverPath"}` ([`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs) 584-589). Framing: `POST /sharp-library/set-cover-position` `{"id","x","y"}` ([`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs) 1015-1020). Default axis 50 ([`app-gpui/src/sharp_tools_view.rs`](app-gpui/src/sharp_tools_view.rs) `cover_axis`).
 - Lane: `POST /sharp-library/set-engine` `{"id","engine"}` (672-673).
 - Choose EXE: `POST /sharp-library/save-executable` `{"id","executablePath"}` ([`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) 229-233).
-- Launch args: `POST /sharp-library/set-launch-args` `{"id","args"}` ([`app-gpui/src/sharp_deck.rs`](app-gpui/src/sharp_deck.rs) 360-361).
-- Preferences: `POST /sharp-library/set-preferences` `{"id", request_key: value}` (401-402). Keys: `windowMode`, `gameResolution`, `controllerInput`.
+- Launch args: read from `user_launch_args` and written only with `POST /sharp-library/set-launch-args` `{"id","args"}` ([`app-gpui/src/sharp_deck.rs`](app-gpui/src/sharp_deck.rs) 360-361). Quotes keep spaces in an argument ([`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) `parse_launch_args`, `format_launch_args`).
+- Preferences: `POST /sharp-library/set-preferences` `{"id", request_key: value}` ([`app-gpui/src/sharp_deck.rs`](app-gpui/src/sharp_deck.rs) 401-402). Keys: `windowMode` (`default`, `windowed`, `fullscreen`), `gameResolution`, `controllerInput` (`off`, `x`, `d`). `null` follows the shared choice.
 - Doctor: `POST /sharp-library/doctor` `{"id","engine"}` → `report` ([`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs) 474-510). Action labels (41-56). `runtime_assets` / `dll_sources` mean Setup required in SwiftUI, not `POST /setup/install-all`.
 - Per-app logs: same file `load_recent_diagnostics` (514-533) filters `GET /logs` and `GET /logs/crash-reports` by name, exe, install dir.
 - Bottle folder: resolve `bottle_id` against `GET /bottles`, then open `<home>/bottles/<id>` with `/usr/bin/open`.
 
 ### Program settings
 
+- `ProgramSettings` is created by `AppModel.openSettings(for:)` and stays on that program until Settings is opened for another. It goes away when the program is removed or the session leaves ready.
+- Loading reads tuning, `/config`, MetalFX, frame rate, caches, and pack status together. Only a failed tuning load blocks the controls.
+- Views call `apply(_:)` with a `SettingsChange`. Changes show at once, save one at a time in order, and roll back when rejected. Environment edits are computed from the latest saved value.
 - Tuning key for Windows programs: provider `windows`, id = sharp app id ([`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) `tuning_key` 256-271).
 - Load: `GET /game-tuning?provider=windows&id=` ([`app-gpui/src/ui_live.rs`](app-gpui/src/ui_live.rs) 2523-2545). Model `GameTuning` (216-238) and `from_response` (243+).
-- Save: `POST /game-tuning` body starts with `{"provider","id"}` plus changed fields (2567-2606). Fields: `env`, `dllOverrides`, `launchArgs`, `windowsVersion`, `cpuCores`, `lowPriority`, `retina`, `aspectRatio`, `openglRenderer`, `vulkanRenderer`, `eac`.
-- Global graphics: `GET/POST /config` keys `msync`, `metalHud`, `metalHudElements`, `rayTracing`, `windowMode`, `gameResolution`, `x87Acceleration`, `controllerInput` (2410-2455). `GET/POST /framerate`. `GET /metalfx/state`, `POST /metalfx/toggle` `{"enabled","factor"}` ([`app-gpui/src/process_manager.rs`](app-gpui/src/process_manager.rs) 239, 282).
+- Save: `POST /game-tuning` body starts with `{"provider","id"}` plus changed fields (2567-2606). The reply is the whole saved tuning. Fields: `env`, `dllOverrides`, `windowsVersion`, `cpuCores`, `lowPriority`, `retina`, `aspectRatio`, `openglRenderer`, `vulkanRenderer`, `eac`.
+- Global graphics: `GET/POST /config` keys `msync`, `metalHud`, `metalHudElements`, `rayTracing`, `windowMode`, `gameResolution`, `x87Acceleration`, `controllerInput` (2410-2455). `GET/POST /framerate` `{"pipeline":"dxmt","fps"}` with 0, 30, or 60, offered to Windows programs on Mullion only. `GET /metalfx/state`, `POST /metalfx/toggle` `{"enabled","factor"}` ([`app-gpui/src/process_manager.rs`](app-gpui/src/process_manager.rs) 239, 282).
 - Mullion env switches: [`app-gpui/src/mullion_switches.rs`](app-gpui/src/mullion_switches.rs) `SWITCHES` (18-51) and `DISPLAY_LOG` (56+). Persist by rewriting `env` through `POST /game-tuning`.
 - Wine tools: [`app-gpui/src/ui_game_settings.rs`](app-gpui/src/ui_game_settings.rs) `WINE_TOOLS` (28-36), `POST /game-tuning/tool` `{"provider","id","tool"}` or `tool:"run"` plus `path` (220-241).
 - Tabs: `game_settings_tabs` (298-330). Windows programs use Graphics, Runtime, Advanced, Presentation, Storage, Uninstall. No Headset.
@@ -190,7 +219,7 @@ Implement from: `data_location::location`, `ui_live::is_first_launch`, `GET /set
 1. Resolve the shared data home. If a remembered drive is missing, ask to connect it. Do not offer a first-time “where should data live” setup; that belongs to the main app.
 2. If the home has no completed MetalSharp setup, show Setup required and stop.
 3. Start backend. Show Starting, or Backend unavailable with Retry.
-4. If `GET /setup/state` says setup is incomplete or `runtimeMigrationRequired`, show Setup required.
+4. If `GET /setup/state` fails, stop the backend and show Backend unavailable with Retry. If it says setup is incomplete or `runtimeMigrationRequired`, stop the backend and show Setup required.
 5. Otherwise open Windows Programs.
 
 **Drive missing**
@@ -308,10 +337,10 @@ Implement from: `sharp_live::install_exe`. This adds a program to an already set
 
 Implement from: `sharp_tools.rs` rename/cover/doctor/bottles, `sharp_live::set_app_cover`, `library_model` save-executable.
 
-From the detail pane, matching [`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs):
+Opened from the Program Settings window, on the same `ProgramSettings`, matching [`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs):
 
 - Rename: `POST /sharp-library/rename`
-- Cover: `POST /sharp-library/set-cover`, framing `POST /sharp-library/set-cover-position`
+- Cover: `POST /sharp-library/set-cover`, framing `POST /sharp-library/set-cover-position` when the drag ends
 - Lane: `POST /sharp-library/set-engine`
 - Launch Doctor: `POST /sharp-library/doctor`. If a check asks to install the runtime, show Setup required instead of calling `POST /setup/install-all`
 - Logs and crash reports for that program
@@ -337,13 +366,13 @@ From the detail pane, matching [`app-gpui/src/sharp_tools.rs`](app-gpui/src/shar
 └─────────────────────────────────────────┘
 ```
 
-Remove asks for confirmation, then `POST /sharp-library/uninstall`.
+Remove asks for confirmation in the same window, then `POST /sharp-library/uninstall`. Both windows close once the program is gone.
 
 ### Flow: program settings
 
 Implement from: `ui_game_settings.rs` tabs and `WINE_TOOLS`, `ui_live::load_game_settings` / `save_game_tuning`, `mullion_switches.rs`, `library_model::tuning_key`.
 
-Sheet with a source list, same groups as [`app-gpui/src/ui_game_settings.rs`](app-gpui/src/ui_game_settings.rs), minus Headset and Steam-only rows. Saves go to `GET/POST /game-tuning`, `POST /sharp-library/set-preferences`, `POST /sharp-library/set-launch-args`, `/config`, `/metalfx/*`, `/framerate`, `/cache/game-*`, `/pack-app/*`.
+Window with a source list, same groups as [`app-gpui/src/ui_game_settings.rs`](app-gpui/src/ui_game_settings.rs), minus Headset and Steam-only rows. It stays on the program it was opened for while the library selection changes. Controls are disabled until tuning loads, and a failed load offers Retry. Typed text is kept until saved, even when another setting saves. Errors and confirmations show in the window. Saves go to `GET/POST /game-tuning`, `POST /sharp-library/set-preferences`, `POST /sharp-library/set-launch-args`, `/config`, `/metalfx/*`, `/framerate`, `/cache/game-*`, `/pack-app/*`.
 
 FEX-only rows (CrossArchitecture, EAC/Linux engine, MoltenVK ray tracing) appear only when `/status` says that runtime has them.
 
@@ -361,9 +390,9 @@ FEX-only rows (CrossArchitecture, EAC/Linux engine, MoltenVK ray tracing) appear
 ```
 
 - Graphics: sync, MetalFX, HUD, lane, Mullion switches, OpenGL/Vulkan renderer, RTX Remix, D3DMetal cache when available
-- Runtime: launch executable, controller input, Report a problem
+- Runtime: launch executable, controller input (Shared, Off, Xbox, DirectInput), Report a problem
 - Advanced: launch args, Wine tools (`POST /game-tuning/tool`), DLL overrides, Windows version, CPU cores, low priority, environment, mod-loader scan of the install folder
-- Display: name, window mode, resolution, FPS limit, Retina, aspect, hide, pack as `.app`
+- Display: name, window mode (Shared, Default, Windowed, Fullscreen), resolution with a Shared choice, FPS limit on Mullion (Off, 30, 60), Retina, aspect, hide, pack as `.app`
 - Storage: per-lane cache size and Remove
 - Remove: Remove from Library
 
@@ -425,7 +454,7 @@ Implement from: `process_manager.rs` helper lookup and `/metalfx/*`.
 
 ### Menu bar
 
-About, Settings…, Hide, Quit. Quit stops Wine programs and the backend this app started.
+About, Settings…, Hide, Quit. Quit, or closing the main window, stops Wine programs and the backend this app started.
 
 ## Implementation order
 

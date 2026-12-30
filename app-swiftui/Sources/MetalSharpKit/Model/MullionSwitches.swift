@@ -1,6 +1,6 @@
 import Foundation
 
-struct EnvSwitch {
+struct EnvSwitch: Equatable {
     var id: String
     var title: String
     var hint: String

@@ -11,16 +11,16 @@ struct LaunchDoctorView: View {
                 Spacer()
                 Button("Close") { dismissWindow(id: "launch-doctor") }
             }
-            if let report = model.doctorReport, let app = model.selected {
-                let checks = (report["checks"] as? [[String: Any]]) ?? []
+            if let report = model.doctorReport, let app = model.doctorApp {
+                let checks = report.checks
                 if checks.isEmpty {
-                    Text(JSON.string(report, "summary").isEmpty ? "No issues reported." : JSON.string(report, "summary"))
+                    Text(report.summary.isEmpty ? "No issues reported." : report.summary)
                 }
                 ForEach(Array(checks.enumerated()), id: \.offset) { _, check in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(JSON.string(check, "title").isEmpty ? JSON.string(check, "id") : JSON.string(check, "title"))
+                        Text(check.title.isEmpty ? check.id : check.title)
                             .font(.headline)
-                        Text(JSON.string(check, "detail")).foregroundStyle(.secondary)
+                        Text(check.detail).foregroundStyle(.secondary)
                         Button(model.doctorActionLabel(check, app: app)) {
                             model.doctorAction(check, app: app)
                             dismissWindow(id: "launch-doctor")

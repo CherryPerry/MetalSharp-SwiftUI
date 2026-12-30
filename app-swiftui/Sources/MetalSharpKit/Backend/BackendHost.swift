@@ -1,27 +1,25 @@
 import Darwin
 import Foundation
 
-final class BackendHost: @unchecked Sendable {
+final class BackendHost: RunningBackend, @unchecked Sendable {
     private var process: Process?
     let client: BackendClient
-    let config: HostConfig
+    let variant: Variant
     private let binaryName: String
 
-    private init(process: Process, client: BackendClient, config: HostConfig) {
+    private init(process: Process, client: BackendClient, variant: Variant, config: HostConfig) {
         self.process = process
         self.client = client
-        self.config = config
+        self.variant = variant
         self.binaryName = config.binary.lastPathComponent
     }
 
-    var pid: Int32 { process?.processIdentifier ?? 0 }
-
     var isRunning: Bool { process?.isRunning ?? false }
 
-    static func start(_ config: HostConfig) throws -> BackendHost {
+    static func start(_ config: HostConfig, launch: PendingLaunch = PendingLaunch()) async throws -> BackendHost {
         let socket = config.socket
         if !config.validation {
-            terminateStaleProductionBackend(socket: socket)
+            await terminateStaleProductionBackend(socket: socket)
         }
         if socketInUse(socket) {
             throw BackendError.transport("Backend socket is already in use; no foreign process will be adopted or killed")
@@ -86,38 +84,39 @@ final class BackendHost: @unchecked Sendable {
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-        } catch {
-            throw BackendError.transport("Could not spawn packaged C backend")
-        }
+        try launch.spawn(process)
 
         let client = BackendClient(socketPath: socket.path, token: token)
-        let host = BackendHost(process: process, client: client, config: config)
         let deadline = Date().addingTimeInterval(15)
         while true {
+            if launch.isCancelled {
+                stop(process)
+                throw CancellationError()
+            }
             if !process.isRunning {
-                host.stop()
                 throw BackendError.transport("C backend exited during startup")
             }
-            if let reply = try? client.request(method: "GET", path: "/status", timeout: 0.5),
-               JSON.isOK(reply),
-               JSON.int(reply, "pid") == Int(process.processIdentifier),
-               sameHome(JSON.string(reply, "metalsharp_home"), config.home.path)
+            if let status = try? await client.status(timeout: 0.5),
+               status.pid == Int(process.processIdentifier),
+               sameHome(status.home, config.home.path)
             {
-                Variant.shared.setFromReply(reply)
-                return host
+                return BackendHost(process: process, client: client, variant: status.variant, config: config)
             }
             if Date() >= deadline {
-                host.stop()
+                stop(process)
                 throw BackendError.transport("Owned backend did not become ready within 15 seconds")
             }
-            Thread.sleep(forTimeInterval: 0.1)
+            try? await Task.sleep(nanoseconds: 100_000_000)
         }
     }
 
     func stop() {
         guard let process, process.isRunning else { return }
+        Self.stop(process)
+        self.process = nil
+    }
+
+    private static func stop(_ process: Process) {
         kill(process.processIdentifier, SIGTERM)
         let deadline = Date().addingTimeInterval(3)
         while Date() < deadline && process.isRunning {
@@ -128,7 +127,6 @@ final class BackendHost: @unchecked Sendable {
             kill(process.processIdentifier, SIGKILL)
         }
         process.waitUntilExit()
-        self.process = nil
     }
 
     func terminateDetached() {
@@ -170,10 +168,10 @@ final class BackendHost: @unchecked Sendable {
         return result == 0
     }
 
-    private static func listeningBackendPid(socket: URL) -> pid_t? {
+    private static func listeningBackendPid(socket: URL) async -> pid_t? {
         let client = BackendClient(socketPath: socket.path)
-        guard let status = try? client.request(method: "GET", path: "/status", timeout: 2) else { return nil }
-        let pid = pid_t(JSON.int(status, "pid"))
+        guard let status = try? await client.status(timeout: 2) else { return nil }
+        let pid = pid_t(status.pid)
         guard pid > 0 else { return nil }
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/ps")
@@ -188,18 +186,18 @@ final class BackendHost: @unchecked Sendable {
         return name.hasSuffix("metalsharp-backend") ? pid : nil
     }
 
-    private static func terminateStaleProductionBackend(socket: URL) {
-        if let pid = listeningBackendPid(socket: socket) {
+    private static func terminateStaleProductionBackend(socket: URL) async {
+        if let pid = await listeningBackendPid(socket: socket) {
             kill(pid, SIGTERM)
             let deadline = Date().addingTimeInterval(3)
             while Date() < deadline && kill(pid, 0) == 0 {
-                Thread.sleep(forTimeInterval: 0.2)
+                try? await Task.sleep(nanoseconds: 200_000_000)
             }
             kill(pid, SIGKILL)
         }
         let deadline = Date().addingTimeInterval(2)
         while Date() < deadline && socketInUse(socket) {
-            Thread.sleep(forTimeInterval: 0.15)
+            try? await Task.sleep(nanoseconds: 150_000_000)
         }
     }
 
@@ -207,5 +205,37 @@ final class BackendHost: @unchecked Sendable {
         let a = URL(fileURLWithPath: reported).resolvingSymlinksInPath().path
         let b = URL(fileURLWithPath: expected).resolvingSymlinksInPath().path
         return !reported.isEmpty && a == b
+    }
+}
+
+/// Lets app quit end a backend process that has not finished starting.
+final class PendingLaunch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var process: Process?
+    private var cancelled = false
+
+    var isCancelled: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cancelled
+    }
+
+    func spawn(_ process: Process) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        if cancelled { throw CancellationError() }
+        do {
+            try process.run()
+        } catch {
+            throw BackendError.transport("Could not spawn packaged C backend")
+        }
+        self.process = process
+    }
+
+    func cancel() {
+        lock.lock()
+        defer { lock.unlock() }
+        cancelled = true
+        if let process, process.isRunning { kill(process.processIdentifier, SIGTERM) }
     }
 }

@@ -17,7 +17,7 @@ struct RootView: View {
                     Text("Connect \(drive)").font(.title2)
                     Text("MetalSharp data is on that drive.")
                         .foregroundStyle(.secondary)
-                    Button("Try Again") { model.retry() }
+                    Button("Try Again") { model.restartBackend() }
                         .keyboardShortcut(.defaultAction)
                 }
             case .setupRequired:
@@ -28,23 +28,19 @@ struct RootView: View {
                         .multilineTextAlignment(.center)
                     HStack {
                         Button("Open MetalSharp") { HostActions.openMainApp() }
-                        Button("Try Again") { model.retry() }
+                        Button("Try Again") { model.restartBackend() }
                     }
                 }
             case .backendError(let error):
                 GateScaffold {
                     Text("MetalSharp backend unavailable").font(.title2)
                     Text(error).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    Button("Retry") { model.retry() }
+                    Button("Retry") { model.restartBackend() }
                         .keyboardShortcut(.defaultAction)
                 }
             case .ready:
                 LibrarySplitView()
             }
-        }
-        .onDisappear { model.quit() }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
-            model.quit()
         }
         .onReceive(NotificationCenter.default.publisher(for: .metalSharpOpenLaunchDoctor)) { _ in
             openWindow(id: "launch-doctor")
