@@ -32,19 +32,8 @@ enum SettingsCopy {
     }
 
     private static func candidateURLs(_ relative: String) -> [URL] {
-        var urls: [URL] = []
-        if let resources = Bundle.main.resourceURL {
-            urls.append(resources.appendingPathComponent(relative))
-        }
-        let repo = HostConfig.repoRoot().appendingPathComponent("app-gpui/assets")
-        urls.append(repo.appendingPathComponent(relative))
-        let packaged = URL(fileURLWithPath: CommandLine.arguments[0])
-            .resolvingSymlinksInPath()
-            .deletingLastPathComponent()
-            .appendingPathComponent("../Resources")
-            .standardizedFileURL
-        urls.append(packaged.appendingPathComponent(relative))
-        return urls
+        [Bundle.main.resourceURL, HostConfig.repoRoot.appendingPathComponent("app-gpui/assets")]
+            .compactMap { $0?.appendingPathComponent(relative) }
     }
 
     private static func collapse(_ text: String) -> String {

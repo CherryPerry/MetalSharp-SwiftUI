@@ -26,19 +26,15 @@ struct ProcessSample: Decodable, Equatable {
 enum ProcessSampler {
     static let helperName = "metalsharp-process-manager-helper"
 
-    static func candidates(resources: URL, home: URL) -> [URL] {
-        var list: [URL] = []
-        list.append(resources.appendingPathComponent("scripts/tools/native/\(helperName)"))
-        if let exe = Bundle.main.executableURL {
-            list.append(exe.deletingLastPathComponent().appendingPathComponent("../Resources/scripts/tools/native/\(helperName)").standardizedFileURL)
-        }
-        list.append(home.appendingPathComponent("scripts/tools/native/\(helperName)"))
-        list.append(HostConfig.repoRoot().appendingPathComponent("app/native/\(helperName)"))
-        return list
+    static func candidates(resources: URL) -> [URL] {
+        [
+            resources.appendingPathComponent("scripts/tools/native/\(helperName)"),
+            HostConfig.repoRoot.appendingPathComponent("app/native/\(helperName)"),
+        ]
     }
 
-    static func sample(resources: URL, home: URL) -> ProcessSample? {
-        for candidate in candidates(resources: resources, home: home) {
+    static func sample(resources: URL) -> ProcessSample? {
+        for candidate in candidates(resources: resources) {
             if FileManager.default.isExecutableFile(atPath: candidate.path), let result = runHelper(candidate) {
                 return result
             }

@@ -59,6 +59,25 @@ final class MetalSharpTests: XCTestCase {
         XCTAssertThrowsError(try HostConfig.checkSocketPath(URL(fileURLWithPath: "/" + String(repeating: "a", count: 100))))
     }
 
+    func testHostConfigFindsResources() throws {
+        XCTAssertTrue(FileManager.default.fileExists(atPath: HostConfig.repoRoot.appendingPathComponent("app/src-c/Makefile").path))
+        let environment = ["METALSHARP_SWIFTUI_HOME": "/tmp/ms-config-fixture", "METALSHARP_SWIFTUI_BACKEND": "/bin/sh"]
+        let resources = try makeRuntimeHome()
+        defer { try? FileManager.default.removeItem(at: resources) }
+
+        let dev = try HostConfig.fromEnvironment(validation: true, environment: environment, bundleResources: resources)
+        XCTAssertEqual(dev.resources, HostConfig.repoRoot.appendingPathComponent("app"))
+
+        let backend = resources.appendingPathComponent("runtime/metalsharp-backend")
+        try FileManager.default.createDirectory(at: backend.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: backend)
+        let packaged = try HostConfig.fromEnvironment(
+            validation: true, environment: ["METALSHARP_SWIFTUI_HOME": "/tmp/ms-config-fixture"], bundleResources: resources
+        )
+        XCTAssertEqual(packaged.resources, resources)
+        XCTAssertEqual(packaged.binary, backend.resolvingSymlinksInPath())
+    }
+
     func testLaunchModeIgnoresMacOSArgs() throws {
         XCTAssertEqual(try LaunchMode.parse(["-psn_0_1"]), .production)
         XCTAssertEqual(try LaunchMode.parse(["--connected-validation"]), .validation)

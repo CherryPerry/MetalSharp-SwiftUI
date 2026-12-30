@@ -415,7 +415,7 @@ final class AppModel: ObservableObject {
         guard let backend else { return }
         let started = generation
         let sample = await Task.detached {
-            ProcessSampler.sample(resources: backend.resources, home: backend.home)
+            ProcessSampler.sample(resources: backend.resources)
         }.value
         guard started == generation, !Task.isCancelled else { return }
         processSample = sample

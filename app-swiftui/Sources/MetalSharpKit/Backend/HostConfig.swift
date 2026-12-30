@@ -11,7 +11,8 @@ struct HostConfig: Sendable {
     static func fromEnvironment(
         validation: Bool,
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        userHome: URL = FileManager.default.homeDirectoryForCurrentUser
+        userHome: URL = FileManager.default.homeDirectoryForCurrentUser,
+        bundleResources: URL? = Bundle.main.resourceURL
     ) throws -> HostConfig {
         let home: URL
         if validation {
@@ -28,32 +29,20 @@ struct HostConfig: Sendable {
         }
         try checkSocketPath(home)
 
-        let executable = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
-        let packaged = executable.deletingLastPathComponent().appendingPathComponent("../Resources").standardizedFileURL
-        let bundleResources = Bundle.main.resourceURL
-        let repo = repoRoot()
-        let packagedBackend = packaged.appendingPathComponent("runtime/metalsharp-backend")
-        let bundleBackend = bundleResources?.appendingPathComponent("runtime/metalsharp-backend")
         let resources: URL
-        if FileManager.default.isReadableFile(atPath: packagedBackend.path) {
-            resources = packaged
-        } else if let bundleResources, let bundleBackend, FileManager.default.isReadableFile(atPath: bundleBackend.path) {
+        var binary: URL
+        if let bundleResources, let bundled = bundledBackend(in: bundleResources) {
             resources = bundleResources
+            binary = bundled
         } else {
-            resources = repo.appendingPathComponent("app")
+            resources = repoRoot.appendingPathComponent("app")
+            let build = environment["METALSHARP_VARIANT"] == "fex" ? "build-fex" : "build"
+            binary = resources.appendingPathComponent("src-c/\(build)/metalsharp-backend")
         }
-
-        let binary: URL
         if let override = environment["METALSHARP_SWIFTUI_BACKEND"]
             ?? environment["METALSHARP_GPUI_BACKEND"]
         {
             binary = URL(fileURLWithPath: override)
-        } else if FileManager.default.isReadableFile(atPath: resources.appendingPathComponent("runtime/metalsharp-backend").path) {
-            binary = resources.appendingPathComponent("runtime/metalsharp-backend")
-        } else if environment["METALSHARP_VARIANT"] == "fex" {
-            binary = repo.appendingPathComponent("app/src-c/build-fex/metalsharp-backend")
-        } else {
-            binary = repo.appendingPathComponent("app/src-c/build/metalsharp-backend")
         }
         guard FileManager.default.isReadableFile(atPath: binary.path) else {
             throw BackendError.transport("Build/package the C backend before enabling connected mode")
@@ -66,22 +55,14 @@ struct HostConfig: Sendable {
         )
     }
 
-    static func repoRoot() -> URL {
-        var url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-        for _ in 0..<8 {
-            let marker = url.appendingPathComponent("app/src-c/Makefile")
-            if FileManager.default.fileExists(atPath: marker.path) {
-                return url
-            }
-            url.deleteLastPathComponent()
-        }
-        let source = URL(fileURLWithPath: #filePath)
-        return source
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
+    private static func bundledBackend(in resources: URL) -> URL? {
+        let backend = resources.appendingPathComponent("runtime/metalsharp-backend")
+        return FileManager.default.isReadableFile(atPath: backend.path) ? backend : nil
     }
+
+    /// The checkout this was built from, for runs outside the packaged app.
+    /// This file is `<repo>/app-swiftui/Sources/MetalSharpKit/Backend/HostConfig.swift`.
+    static let repoRoot = (0..<5).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
 
     static func checkSocketPath(_ home: URL) throws {
         let socket = home.appendingPathComponent("run/backend.sock").path

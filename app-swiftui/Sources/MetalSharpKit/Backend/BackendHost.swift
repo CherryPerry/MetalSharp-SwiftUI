@@ -52,7 +52,7 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
         if FileManager.default.fileExists(atPath: installer.path) {
             env["METALSHARP_HOMEBREW_INSTALLER"] = installer.path
         } else {
-            env["METALSHARP_HOMEBREW_INSTALLER"] = HostConfig.repoRoot().appendingPathComponent("tools/install-homebrew.sh").path
+            env["METALSHARP_HOMEBREW_INSTALLER"] = HostConfig.repoRoot.appendingPathComponent("tools/install-homebrew.sh").path
         }
         let pathParts = [
             config.resources.appendingPathComponent("tools").path,
