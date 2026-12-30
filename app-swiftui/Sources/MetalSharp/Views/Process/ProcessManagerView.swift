@@ -21,6 +21,8 @@ struct ProcessManagerView: View {
             Button("Force Quit Programs") { model.forceQuitGames() }
         }
         .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle("Process Manager")
         .task {
             while !Task.isCancelled {
                 await model.sampleProcesses()

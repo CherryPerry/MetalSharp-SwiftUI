@@ -153,7 +153,7 @@ final class MetalSharpTests: XCTestCase {
     }
 
     func testLibraryPageEnabledList() {
-        XCTAssertEqual(LibraryPage.enabled, [.windowsPrograms, .logs])
+        XCTAssertEqual(LibraryPage.enabled, [.windowsPrograms, .processManager, .logs])
     }
 
     func testFirstLaunchWhenSetupMissing() {

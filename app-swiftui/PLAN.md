@@ -40,8 +40,8 @@ Build and run notes live in `app-swiftui/README.md`. Agent rules for this launch
 
 ## Confirmed choices
 
-- Visible library: **Windows Programs** only. Logs stays because launch failures and crash reports are part of running those programs.
-- Keep the original page selector in code (`LibraryPage` with Steam, Ubisoft, Battle.net, Rockstar, GOG, Epic, Game Jolt, Windows Programs, Logs). The sidebar renders only enabled pages. Other store screens are not built in this pass.
+- Visible library: **Windows Programs** only. Logs stays because launch failures and crash reports are part of running those programs. Process Manager is a sidebar page too.
+- Keep the original page selector in code (`LibraryPage` with Steam, Ubisoft, Battle.net, Rockstar, GOG, Epic, Game Jolt, Windows Programs, Logs) and add Process Manager. The sidebar renders only enabled pages. Other store screens are not built in this pass.
 - Bindings: HTTP over `~/.metalsharp/run/backend.sock`, same contract as [`app-gpui/src/backend_host.rs`](app-gpui/src/backend_host.rs) and [`app-gpui/src/unix_transport.rs`](app-gpui/src/unix_transport.rs). No FFI into the Rust UI.
 - English only. System font, system colors, SF Symbols. No themes, Liquid Glass, language picker, intro video, or dock-fan artwork.
 - No FEX | x86_64 control. Default build is the x86_64 backend. `METALSHARP_VARIANT=fex` still compiles a FEX backend so that launcher can be built and run separately. Neither build carries a Wine app. At start the launcher sets `METALSHARP_ACTIVE_RUNTIME` from the shared home (`config/active-runtime`, then `setup.json` `runtime_variant`, then the installed Wine app, then regular) so either backend follows the runtime the main app already installed. It does not write that choice into the home.
@@ -141,7 +141,7 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 
 ### Windows Programs library
 
-- Page enum to copy: [`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) `LibraryPage` (407-420) cases and labels (435-455). Enable only `WindowsPrograms` and `Logs`.
+- Page enum to copy: [`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) `LibraryPage` (407-420) cases and labels (435-455). Add a `processManager` case. Enable only `WindowsPrograms`, `processManager`, and `Logs`.
 - List: [`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs) `load_apps` (265-285), `GET /sharp-library` → `apps[]`.
 - App JSON written by [`app/src-c/runtime/sharp.c`](app/src-c/runtime/sharp.c) `app_json_from` (206-257): `id`, `name`, `exe_path`, `install_dir`, `cover`, `cover_position_x`, `cover_position_y`, `engine`, `launch_args`, `user_launch_args`, `bottle_id`, `installed_at`, `size_bytes`, optional `adopted_from`. Preferences also appear as `window_mode`, `game_resolution`, `controller_input` ([`app-gpui/src/sharp_deck.rs`](app-gpui/src/sharp_deck.rs) 133-145). After a run ends the backend also stores `playtime_seconds` and `last_played_at` on the same record (`sharp_record_playtime`).
 - Cover bytes: `GET /sharp-library/cover?id=` with form-urlencoded id ([`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs) 319-325). Use `get_bytes`, not JSON.
@@ -158,7 +158,7 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 - D3DMetal bottle path: `GET /bottles` → `bottles[]` with `id`, `health`, `runtime_profile`, `steam_app_id`, `game_install_path` ([`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs) 31-38, 136-154). Status `POST /d3dmetal/bottles/status` `{"appid","bottleId"}` (192-207). Actions: `play_d3dmetal`, `seed_prefix`, `repair_gptk_payload` map to `/d3dmetal/bottles/play`, `/seed-prefix`, `/repair-gptk-payload` (72-78). On FEX with native D3DMetal, skip this branch (289-292).
 - Stop: `POST /sharp-library/stop` `{"id"}` (543-566).
 - Remove: `POST /sharp-library/uninstall` `{"id"}` (613-631).
-- Force quit: `POST /games/force-quit` ([`app-gpui/src/ui_live.rs`](app-gpui/src/ui_live.rs) 1285). Hotkey `Cmd+Option+Q` in [`app-gpui/src/hotkeys.rs`](app-gpui/src/hotkeys.rs).
+- Force quit: `POST /games/force-quit` ([`app-gpui/src/ui_live.rs`](app-gpui/src/ui_live.rs) 1285). The button is on the Process Manager page.
 
 ### Program tools
 
@@ -193,7 +193,7 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 
 - Logs page: [`app-gpui/src/logs_preview.rs`](app-gpui/src/logs_preview.rs) `GET /logs/stream?after=` → `lines`, `total` (127-153); `GET /logs/crash-reports` → `reports[]` with `name`, `pipeline`, `source`, `timestamp`, `size_bytes`, `file` (156-197); `GET /logs` → `logs[]` with `name`, `lines` (200-228). Poll every 2s while visible.
 - Settings caches: `GET /cache/size` → `lanes`, `POST /cache/clear` ([`app-gpui/src/settings_preview.rs`](app-gpui/src/settings_preview.rs) 552, 1343). Force kill: `POST /processes/force-kill` (1081).
-- Process manager: [`app-gpui/src/process_manager.rs`](app-gpui/src/process_manager.rs). Helper name `metalsharp-process-manager-helper` (16). Search paths (377-394): bundle `Resources/scripts/tools/native/`, then `app/native/`. Sample about every 1.5s. Window about 720×540. `Cmd+P`.
+- Process manager: [`app-gpui/src/process_manager.rs`](app-gpui/src/process_manager.rs). Helper name `metalsharp-process-manager-helper` (16). Search paths (377-394): bundle `Resources/scripts/tools/native/`, then `app/native/`. Sample about every 1.5s. Shown in the main window from the sidebar.
 - Hidden programs: GPUI keeps hide keys in `gpui-ui-state.json` ([`app-gpui/src/ui_live.rs`](app-gpui/src/ui_live.rs) 510-511). SwiftUI writes its own file, for example `<home>/swiftui-ui-state.json`, and does not rewrite the GPUI file.
 
 ### Packaging inputs, read-only
@@ -305,9 +305,9 @@ Data: `GET /sharp-library`, covers `GET /sharp-library/cover?id=`, running `GET 
 └──────────────┴────────────────────────────┴──────────────┘
 ```
 
-Toolbar: Add Windows Program (`plus` icon), search, Settings (`Cmd+,`). No runtime toggle, no theme menu, no update chip.
+Toolbar: Add Windows Program (`plus` icon), search, Settings. No runtime toggle, no theme menu, no update chip.
 
-Play: `POST /sharp-library/launch`. If the lane is D3DMetal, follow the current bottle path (`POST /d3dmetal/bottles/status`, then seed/repair/play as the status actions require). Stop: `POST /sharp-library/stop`. Success shows a short banner with the program name. `Cmd+Option+Q` calls `POST /games/force-quit`.
+Play: `POST /sharp-library/launch`. If the lane is D3DMetal, follow the current bottle path (`POST /d3dmetal/bottles/status`, then seed/repair/play as the status actions require). Stop: `POST /sharp-library/stop`. Success shows a short banner with the program name. Force Quit Programs on the Process Manager page calls `POST /games/force-quit`.
 
 ### Flow: add a program
 
@@ -418,7 +418,7 @@ Dropped from Settings: setup, device-name first run, data-location move, updates
 
 Implement from: `process_manager.rs` helper lookup and `/metalfx/*`.
 
-`Cmd+P` opens a small window: FPS, memory, process list, Force Quit. Same helper as today: `metalsharp-process-manager-helper`.
+A sidebar page in the main window: FPS, memory, process list, Force Quit. Same helper as today: `metalsharp-process-manager-helper`.
 
 ```
 ┌─────────────────────────────────────────┐
@@ -434,7 +434,7 @@ Implement from: `process_manager.rs` helper lookup and `/metalfx/*`.
 
 ### Menu bar
 
-About, Settings…, Hide, Quit. Quit, or closing the main window, stops Wine programs and the backend this app started.
+The standard macOS menus, with no custom items. Quit, or closing the main window, stops Wine programs and the backend this app started.
 
 ## Implementation order
 

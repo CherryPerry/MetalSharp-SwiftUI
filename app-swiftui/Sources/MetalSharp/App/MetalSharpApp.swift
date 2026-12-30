@@ -14,9 +14,6 @@ struct MetalSharpApp: App {
                 .background(MainWindowCloseWatcher())
         }
         .defaultSize(width: 1100, height: 720)
-        .commands {
-            MetalSharpCommands(model: model)
-        }
 
         Window("Settings", id: "app-settings") {
             SettingsView()
@@ -32,12 +29,6 @@ struct MetalSharpApp: App {
         }
         .defaultSize(width: 780, height: 560)
 
-        Window("Process Manager", id: "process-manager") {
-            ProcessManagerView()
-                .environmentObject(model)
-                .frame(minWidth: 720, minHeight: 540)
-        }
-
         Window("Tools", id: "program-tools") {
             ProgramToolsView()
                 .environmentObject(model)
@@ -49,37 +40,6 @@ struct MetalSharpApp: App {
                 .environmentObject(model)
         }
         .defaultSize(width: 640, height: 420)
-    }
-}
-
-struct MetalSharpCommands: Commands {
-    @ObservedObject var model: AppModel
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some Commands {
-        CommandGroup(replacing: .appInfo) {
-            Button("About MetalSharp") {
-                NSApplication.shared.orderFrontStandardAboutPanel(options: [
-                    .applicationName: "MetalSharp",
-                ])
-            }
-        }
-        CommandGroup(replacing: .appSettings) {
-            Button("Settings…") {
-                openWindow(id: "app-settings")
-            }
-            .keyboardShortcut(",", modifiers: .command)
-        }
-        CommandGroup(after: .appSettings) {
-            Button("Process Manager") {
-                openWindow(id: "process-manager")
-            }
-            .keyboardShortcut("p", modifiers: .command)
-            Button("Force Quit Programs") {
-                model.forceQuitGames()
-            }
-            .keyboardShortcut("q", modifiers: [.command, .option])
-        }
     }
 }
 

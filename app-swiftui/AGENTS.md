@@ -20,7 +20,7 @@ Read GPUI, backend, and packaging files as a spec. Reimplement the needed host l
 
 1. Read [`PLAN.md`](PLAN.md) for the screen or contract you are changing.
 2. Keep bindings as HTTP over `<home>/run/backend.sock`. Do not add Rust FFI.
-3. Keep the `LibraryPage` enum. Enable only Windows Programs and Logs unless the task says otherwise.
+3. Keep the `LibraryPage` enum. Enable only Windows Programs, Process Manager, and Logs unless the task says otherwise.
 4. After a user-visible change, build with the commands in [`README.md`](README.md).
 
 Done when the changed screen matches `PLAN.md`, `swift test` passes, and `git status` shows no edits outside `app-swiftui/` except the root README fork section and this fork's GitHub workflows.

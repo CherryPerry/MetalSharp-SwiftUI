@@ -14,6 +14,8 @@ struct LibrarySplitView: View {
             .navigationTitle("MetalSharp")
         } detail: {
             switch model.page {
+            case .processManager:
+                ProcessManagerView()
             case .logs:
                 LogsView()
             default:

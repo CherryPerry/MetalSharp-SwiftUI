@@ -9,11 +9,12 @@ enum LibraryPage: CaseIterable, Identifiable {
     case epicLauncher
     case gameJolt
     case windowsPrograms
+    case processManager
     case logs
 
     var id: Self { self }
 
-    static let enabled: [LibraryPage] = [.windowsPrograms, .logs]
+    static let enabled: [LibraryPage] = [.windowsPrograms, .processManager, .logs]
 
     var label: String {
         switch self {
@@ -25,6 +26,7 @@ enum LibraryPage: CaseIterable, Identifiable {
         case .epicLauncher: return "Epic Games"
         case .gameJolt: return "Game Jolt"
         case .windowsPrograms: return "Programs"
+        case .processManager: return "Process Manager"
         case .logs: return "Logs"
         }
     }
@@ -32,6 +34,7 @@ enum LibraryPage: CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .windowsPrograms: return "macwindow"
+        case .processManager: return "gauge.with.dots.needle.67percent"
         case .logs: return "doc.text"
         default: return "square.grid.2x2"
         }
