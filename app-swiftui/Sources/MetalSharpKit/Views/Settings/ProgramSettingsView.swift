@@ -157,7 +157,7 @@ private struct ProgramSettingsForm: View {
                                 )
                             }
                         } header: {
-                            Text(tabDescription(.remove)).font(.subheadline).foregroundStyle(.secondary)
+                            Text(tab.description).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -301,7 +301,7 @@ private struct ProgramSettingsForm: View {
             }
             .disabled(settings.values.config == nil)
         } header: {
-            Text(tabDescription(.graphics)).font(.subheadline).foregroundStyle(.secondary)
+            Text(tab.description).font(.subheadline).foregroundStyle(.secondary)
         } footer: {
             Text(SettingsCopy.text("Changes apply when the game next starts."))
         }
@@ -334,7 +334,7 @@ private struct ProgramSettingsForm: View {
                 )
             }
         } header: {
-            Text(tabDescription(.runtime)).font(.subheadline).foregroundStyle(.secondary)
+            Text(tab.description).font(.subheadline).foregroundStyle(.secondary)
         } footer: {
             Text(SettingsCopy.text("Changes apply when the game next starts."))
         }
@@ -344,7 +344,7 @@ private struct ProgramSettingsForm: View {
         Section {
             DraftField("Launch arguments", text: $settings.drafts.launchArgs, save: settings.saveLaunchArgs)
         } header: {
-            Text(tabDescription(.advanced)).font(.subheadline).foregroundStyle(.secondary)
+            Text(tab.description).font(.subheadline).foregroundStyle(.secondary)
         } footer: {
             Text(SettingsCopy.text("Passed to the program at each start; quotes keep spaces in an argument."))
         }
@@ -486,7 +486,7 @@ private struct ProgramSettingsForm: View {
                 )
             }
         } header: {
-            Text(tabDescription(.display)).font(.subheadline).foregroundStyle(.secondary)
+            Text(tab.description).font(.subheadline).foregroundStyle(.secondary)
         } footer: {
             Text(SettingsCopy.text("Changes apply when the game next starts."))
         }
@@ -506,7 +506,7 @@ private struct ProgramSettingsForm: View {
                 }
             }
         } header: {
-            Text(tabDescription(.storage)).font(.subheadline).foregroundStyle(.secondary)
+            Text(tab.description).font(.subheadline).foregroundStyle(.secondary)
         } footer: {
             Text(SettingsCopy.text("The game makes its shaders again as it runs, so it can stutter or load slower the first time. Saves and settings stay."))
         }
@@ -520,9 +520,30 @@ private struct ProgramSettingsForm: View {
         case .openGL: return "Pipelines WineMetalGL has compiled for this game."
         }
     }
+}
 
-    private func tabDescription(_ tab: GameSettingsTab) -> String {
-        switch tab {
+private enum GameSettingsTab: String, CaseIterable, Identifiable {
+    case graphics = "Graphics"
+    case runtime = "Runtime"
+    case advanced = "Advanced"
+    case display = "Display"
+    case storage = "Storage"
+    case remove = "Remove"
+    var id: String { rawValue }
+
+    var systemImage: String {
+        switch self {
+        case .graphics: return "slider.horizontal.3"
+        case .runtime: return "play.circle"
+        case .advanced: return "gearshape.2"
+        case .display: return "display"
+        case .storage: return "internaldrive"
+        case .remove: return "trash"
+        }
+    }
+
+    var description: String {
+        switch self {
         case .graphics:
             return SettingsCopy.text("Synchronization, upscaling, the drivers the game's graphics run on, and Mullion's switches.")
         case .runtime:

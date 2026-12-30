@@ -2,27 +2,6 @@ import AppKit
 import Combine
 import Foundation
 
-enum GameSettingsTab: String, CaseIterable, Identifiable {
-    case graphics = "Graphics"
-    case runtime = "Runtime"
-    case advanced = "Advanced"
-    case display = "Display"
-    case storage = "Storage"
-    case remove = "Remove"
-    var id: String { rawValue }
-
-    var systemImage: String {
-        switch self {
-        case .graphics: return "slider.horizontal.3"
-        case .runtime: return "play.circle"
-        case .advanced: return "gearshape.2"
-        case .display: return "display"
-        case .storage: return "internaldrive"
-        case .remove: return "trash"
-        }
-    }
-}
-
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var phase: BootPhase = .starting
