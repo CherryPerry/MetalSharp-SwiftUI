@@ -187,7 +187,7 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 - Resolutions: `RESOLUTIONS` (19-24).
 - Caches: `POST /cache/game-size` and `POST /cache/game-clear` with [`library_model.rs`](app-gpui/src/library_model.rs) `cache_request` (275-291): `appid: 0`, `gameDir`, `executable`.
 - Mod loader scan: [`app-gpui/src/mod_loader.rs`](app-gpui/src/mod_loader.rs) `BY_MARKER` (19+). Save resulting DLL overrides through `/game-tuning`.
-- Problem report: [`app-gpui/src/problem_report.rs`](app-gpui/src/problem_report.rs). Zip locally; upload nothing. Redact with the same idea as `diagnostics::redact_line`.
+- Problem report: [`app-gpui/src/problem_report.rs`](app-gpui/src/problem_report.rs). Zip locally to the Desktop with the bundle version and reveal it in Finder; upload nothing. Redact with the same idea as `diagnostics::redact_line`.
 
 ### Logs, Settings, process manager
 

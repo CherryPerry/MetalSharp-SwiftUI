@@ -8,9 +8,8 @@ enum HostActions {
         NSWorkspace.shared.open(path)
     }
 
-    static func openFile(_ path: URL) {
-        guard FileManager.default.fileExists(atPath: path.path) else { return }
-        NSWorkspace.shared.open(path)
+    static func reveal(_ path: URL) {
+        NSWorkspace.shared.activateFileViewerSelecting([path])
     }
 
     static func openMainApp() {

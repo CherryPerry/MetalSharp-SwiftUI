@@ -19,7 +19,10 @@ enum Diagnostics {
 }
 
 enum ProblemReport {
-    static func write(home: URL, app: SharpApp, tuning: GameTuning, version: String) throws -> URL {
+    /// Unpackaged development runs have no bundle version.
+    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev" }
+
+    static func write(home: URL, app: SharpApp, tuning: GameTuning) throws -> URL {
         let desktop = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Desktop")
         try FileManager.default.createDirectory(at: desktop, withIntermediateDirectories: true)
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "")

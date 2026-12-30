@@ -286,8 +286,8 @@ final class AppModel: ObservableObject {
 
     func reportProblem(with app: SharpApp, tuning: GameTuning) throws -> URL? {
         guard let home else { return nil }
-        let zip = try ProblemReport.write(home: home, app: app, tuning: tuning, version: "1.15.0")
-        HostActions.openFile(zip)
+        let zip = try ProblemReport.write(home: home, app: app, tuning: tuning)
+        HostActions.reveal(zip)
         return zip
     }
 
