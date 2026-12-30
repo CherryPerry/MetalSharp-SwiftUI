@@ -52,7 +52,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var hidden: Set<String> = []
     @Published private(set) var showHidden = false
     @Published private(set) var cacheLanes: Set<String> = []
-    @Published private(set) var processSample: [String: Any] = [:]
+    @Published private(set) var processSample: ProcessSample?
     @Published private(set) var backendAlive = false
 
     private let session: BackendSession
@@ -347,13 +347,13 @@ final class AppModel: ObservableObject {
     private func setHidden(_ app: SharpApp, _ hide: Bool) {
         guard let home else { return }
         if hide { hidden.insert(app.hideKey) } else { hidden.remove(app.hideKey) }
-        UIState.save(home: home, hidden: hidden, showHidden: showHidden)
+        UIState(hidden: hidden, showHidden: showHidden).save(home: home)
     }
 
     func setShowHidden(_ value: Bool) {
         showHidden = value
         if let home {
-            UIState.save(home: home, hidden: hidden, showHidden: showHidden)
+            UIState(hidden: hidden, showHidden: showHidden).save(home: home)
         }
     }
 

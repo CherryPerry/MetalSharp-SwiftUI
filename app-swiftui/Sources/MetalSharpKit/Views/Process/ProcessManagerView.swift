@@ -6,15 +6,15 @@ struct ProcessManagerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                metric("FPS", fpsLabel)
-                metric("GPU", gpuLabel)
-                metric("RAM", ramLabel)
+                metric("FPS", model.processSample?.fps.map { String(Int($0.rounded())) })
+                metric("GPU", model.processSample?.gpuMemUsedBytes.map(Formatters.bytes))
+                metric("RAM", model.processSample.map { Formatters.bytes($0.ramUsedBytes) })
             }
-            List(processes, id: \.pid) { row in
+            List((model.processSample?.processes ?? []).prefix(10)) { row in
                 HStack {
-                    Text(row.name)
+                    Text(row.shortName)
                     Spacer()
-                    Text(String(format: "%.0f%%", row.cpu))
+                    Text(String(format: "%.0f%%", row.cpuPercent))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -32,37 +32,10 @@ struct ProcessManagerView: View {
         }
     }
 
-    private var fpsLabel: String {
-        if let fps = JSON.double(model.processSample, "fps") { return String(Int(fps.rounded())) }
-        return "—"
-    }
-
-    private var gpuLabel: String {
-        if let bytes = JSON.double(model.processSample, "gpu_mem_used_bytes"), bytes > 0 {
-            return Formatters.bytes(bytes)
-        }
-        return "—"
-    }
-
-    private var ramLabel: String {
-        Formatters.bytes(JSON.double(model.processSample, "ram_used_bytes") ?? 0)
-    }
-
-    private var processes: [(pid: Int, name: String, cpu: Double)] {
-        JSON.array(model.processSample, "processes").prefix(10).map { row in
-            let name = JSON.string(row, "name")
-            return (
-                JSON.int(row, "pid"),
-                name.split(separator: "/").last.map(String.init) ?? name,
-                JSON.double(row, "cpu_percent") ?? 0
-            )
-        }
-    }
-
-    private func metric(_ title: String, _ value: String) -> some View {
+    private func metric(_ title: String, _ value: String?) -> some View {
         VStack(alignment: .leading) {
             Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.title2)
+            Text(value ?? "—").font(.title2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

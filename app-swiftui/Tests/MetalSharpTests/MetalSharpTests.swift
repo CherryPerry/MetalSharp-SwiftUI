@@ -140,6 +140,38 @@ final class MetalSharpTests: XCTestCase {
         )
     }
 
+    func testProcessSampleDecodesHelperOutput() throws {
+        let json = #"""
+        {"ok":true,"cpu_percent":12.5,"ram_used_bytes":8589934592,"cpu_temp_c":null,"gpu_mem_used_bytes":1048576,
+         "fps":59.8,"processes":[{"pid":42,"name":"/games/a.exe","command":"a","cpu_percent":3.5,"fps":null}]}
+        """#
+        let sample = try ProcessSample.decode(Data(json.utf8))
+        XCTAssertEqual(sample, ProcessSample(
+            fps: 59.8,
+            gpuMemUsedBytes: 1_048_576,
+            ramUsedBytes: 8_589_934_592,
+            processes: [.init(pid: 42, name: "/games/a.exe", cpuPercent: 3.5)]
+        ))
+        XCTAssertEqual(sample.processes.first?.shortName, "a.exe")
+
+        let idle = try ProcessSample.decode(Data(#"{"ram_used_bytes":0,"fps":null,"processes":[]}"#.utf8))
+        XCTAssertNil(idle.fps)
+        XCTAssertNil(idle.gpuMemUsedBytes)
+    }
+
+    func testUIStateRoundTripsAndReadsEarlierFiles() throws {
+        let home = try makeRuntimeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        XCTAssertEqual(UIState.load(home: home), UIState())
+
+        try #"{"hidden":["windows:a"],"showHidden":true}"#.write(to: UIState.path(home: home), atomically: true, encoding: .utf8)
+        XCTAssertEqual(UIState.load(home: home), UIState(hidden: ["windows:a"], showHidden: true))
+
+        let state = UIState(hidden: ["windows:b", "windows:c"], showHidden: false)
+        state.save(home: home)
+        XCTAssertEqual(UIState.load(home: home), state)
+    }
+
     private func makeRuntimeHome() throws -> URL {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("ms-swiftui-runtime-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)

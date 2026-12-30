@@ -1,5 +1,28 @@
 import Foundation
 
+/// One reading from the process manager helper.
+struct ProcessSample: Decodable, Equatable {
+    struct Row: Decodable, Equatable, Identifiable {
+        var pid: Int
+        var name: String
+        var cpuPercent: Double
+
+        var id: Int { pid }
+        var shortName: String { name.split(separator: "/").last.map(String.init) ?? name }
+    }
+
+    var fps: Double?
+    var gpuMemUsedBytes: Int?
+    var ramUsedBytes: Int
+    var processes: [Row]
+
+    static func decode(_ data: Data) throws -> ProcessSample {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(ProcessSample.self, from: data)
+    }
+}
+
 enum ProcessSampler {
     static let helperName = "metalsharp-process-manager-helper"
 
@@ -14,18 +37,16 @@ enum ProcessSampler {
         return list
     }
 
-    static func sample(resources: URL, home: URL) -> [String: Any] {
+    static func sample(resources: URL, home: URL) -> ProcessSample? {
         for candidate in candidates(resources: resources, home: home) {
             if FileManager.default.isExecutableFile(atPath: candidate.path), let result = runHelper(candidate) {
-                var copy = result
-                copy["helper_path"] = candidate.path
-                return copy
+                return result
             }
         }
-        return fallback()
+        return nil
     }
 
-    private static func runHelper(_ path: URL) -> [String: Any]? {
+    private static func runHelper(_ path: URL) -> ProcessSample? {
         let process = Process()
         process.executableURL = path
         process.standardInput = FileHandle.nullDevice
@@ -42,56 +63,39 @@ enum ProcessSampler {
             return nil
         }
         guard process.terminationStatus == 0 else { return nil }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-    }
-
-    private static func fallback() -> [String: Any] {
-        let total = ProcessInfo.processInfo.physicalMemory
-        return [
-            "ok": true,
-            "source": "metalsharp-process-helper-js-fallback",
-            "fps": NSNull(),
-            "cpu_percent": 0,
-            "ram_used_bytes": 0,
-            "ram_total_bytes": total,
-            "gpu_percent": NSNull(),
-            "processes": [],
-        ]
+        return try? ProcessSample.decode(pipe.fileHandleForReading.readDataToEndOfFile())
     }
 }
 
-enum UIState {
+struct UIState: Codable, Equatable {
+    var hidden: Set<String> = []
+    var showHidden = false
+
     static func path(home: URL) -> URL {
         home.appendingPathComponent("swiftui-ui-state.json")
     }
 
-    static func load(home: URL) -> (hidden: Set<String>, showHidden: Bool) {
+    static func load(home: URL) -> UIState {
         guard let data = try? Data(contentsOf: path(home: home)),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return ([], false) }
-        let hidden = Set((json["hidden"] as? [String]) ?? [])
-        let showHidden = json["showHidden"] as? Bool ?? false
-        return (hidden, showHidden)
+              let state = try? JSONDecoder().decode(UIState.self, from: data)
+        else { return UIState() }
+        return state
     }
 
-    static func save(home: URL, hidden: Set<String>, showHidden: Bool) {
-        let payload: [String: Any] = [
-            "hidden": Array(hidden).sorted(),
-            "showHidden": showHidden,
-        ]
-        guard let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted]) else { return }
-        try? data.write(to: path(home: home))
+    func save(home: URL) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let data = try? encoder.encode(self) else { return }
+        try? data.write(to: Self.path(home: home), options: .atomic)
     }
 }
 
 enum Formatters {
-    static func bytes(_ value: Double) -> String {
+    static func bytes(_ value: Int) -> String {
+        let value = Double(value)
         let gb = value / (1024 * 1024 * 1024)
         if gb >= 1 { return String(format: "%.1f GB", gb) }
         let mb = value / (1024 * 1024)
         return String(format: "%.0f MB", mb)
     }
-
-    static func bytes(_ value: Int) -> String { bytes(Double(value)) }
 }
