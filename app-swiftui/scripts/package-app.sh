@@ -59,7 +59,7 @@ if [ -d "$ICON_SOURCE" ]; then
   "$ACTOOL_BIN" \
     --compile "$ICON_OUTPUT" \
     --platform macosx \
-    --minimum-deployment-target "${MACOSX_DEPLOYMENT_TARGET:-14.0}" \
+    --minimum-deployment-target "${MACOSX_DEPLOYMENT_TARGET:-27.0}" \
     --app-icon "$ICON_NAME" \
     --output-partial-info-plist "$ICON_OUTPUT/partial-Info.plist" \
     "$ICON_SOURCE"
@@ -126,7 +126,7 @@ cat > "$CONTENTS/Info.plist" <<EOF
   <key>CFBundleVersion</key>
   <string>${VERSION}</string>
   <key>LSMinimumSystemVersion</key>
-  <string>14.0</string>
+  <string>27.0</string>
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSPrincipalClass</key>

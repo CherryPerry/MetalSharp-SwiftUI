@@ -6,7 +6,7 @@ Setup, Wine install, and updates stay in the main MetalSharp app. This launcher 
 
 ## Requirements
 
-- macOS 14+
+- macOS 27+
 - Xcode command-line tools or full Xcode (`actool` for packaging)
 - A MetalSharp home the main app has already set up (`~/.metalsharp/setup.json` with `"completed": true`)
 

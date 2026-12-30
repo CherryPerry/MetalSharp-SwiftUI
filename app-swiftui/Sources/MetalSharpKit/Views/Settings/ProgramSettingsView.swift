@@ -207,11 +207,7 @@ private struct ProgramSettingsForm: View {
         } label: {
             SettingLabel(
                 title: "Vulkan renderer",
-                description: SettingsCopy.text(
-                    ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26
-                        ? "MoltenVK, or KosmicKrisp: Mesa's Vulkan driver on Metal, for Vulkan games and Zink. This game only."
-                        : "MoltenVK. KosmicKrisp, Mesa's Vulkan on Metal, needs macOS 26 or later."
-                )
+                description: SettingsCopy.text("MoltenVK, or KosmicKrisp: Mesa's Vulkan driver on Metal, for Vulkan games and Zink. This game only.")
             )
         }
         envSwitch(MullionSwitches.rtxRemix)
