@@ -97,15 +97,38 @@ struct SharedConfig: Equatable {
     }
 }
 
-struct MetalFXState: Equatable {
-    var enabled = false
-    var factor = 2.0
+/// MetalFX upscaling for every program. The factor divides the resolution the game renders at.
+enum MetalFXMode: CaseIterable, Identifiable {
+    case off, x1_5, x1_75, x2
 
-    init() {}
+    var id: Self { self }
 
     init(_ value: [String: Any]) {
-        enabled = JSON.bool(value, "enabled")
-        factor = JSON.double(value, "factor") ?? 2
+        guard JSON.bool(value, "enabled") else {
+            self = .off
+            return
+        }
+        let factor = JSON.double(value, "factor") ?? 2
+        self = Self.allCases.first { mode in mode.factor.map { abs($0 - factor) < 0.01 } ?? false } ?? .x2
+    }
+
+    /// Nil when MetalFX is off.
+    var factor: Double? {
+        switch self {
+        case .off: return nil
+        case .x1_5: return 1.5
+        case .x1_75: return 1.75
+        case .x2: return 2
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .off: return "Off"
+        case .x1_5: return "1.5×"
+        case .x1_75: return "1.75×"
+        case .x2: return "2×"
+        }
     }
 }
 

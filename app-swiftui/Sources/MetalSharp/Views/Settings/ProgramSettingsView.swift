@@ -207,7 +207,9 @@ private struct ProgramSettingsForm: View {
                 )
             }
             .disabled(settings.values.config == nil)
-            Toggle(isOn: settings.binding({ $0.values.metalFX?.enabled ?? false }, SettingsChange.metalFX)) {
+            Picker(selection: settings.binding({ $0.values.metalFX ?? .off }, SettingsChange.metalFX)) {
+                ForEach(MetalFXMode.allCases) { Text($0.title).tag($0) }
+            } label: {
                 SettingLabel(
                     title: "MetalFX",
                     description: SettingsCopy.text("Renders below the display and upscales with MetalFX: the factor divides the resolution the game is shown. For every game.")

@@ -8,7 +8,7 @@ enum SettingsChange {
     case dllOverrides(String)
     case modLoaders([FoundModLoader])
     case shared(SharedSwitch, on: Bool)
-    case metalFX(Bool)
+    case metalFX(MetalFXMode)
     case frameRate(Int)
     case lane(Lane)
     case name(String)
@@ -48,7 +48,7 @@ final class ProgramSettings: ObservableObject, Identifiable {
         var app: SharpApp
         var tuning = GameTuning()
         var config: SharedConfig?
-        var metalFX: MetalFXState?
+        var metalFX: MetalFXMode?
         var frameRate: Int?
     }
 
@@ -234,7 +234,7 @@ final class ProgramSettings: ObservableObject, Identifiable {
         case .dllOverrides(let text): values.tuning.dllOverrides = text
         case .modLoaders(let found): values.tuning.dllOverrides = ModLoader.dllOverrides(from: found, existing: values.tuning.dllOverrides)
         case .shared(let item, let on): values.config?[item] = on
-        case .metalFX(let on): values.metalFX?.enabled = on
+        case .metalFX(let mode): if values.metalFX != nil { values.metalFX = mode }
         case .frameRate(let fps): values.frameRate = fps
         case .lane(let lane): values.app.engine = lane.rawValue
         case .name(let name): values.app.name = name
@@ -257,9 +257,9 @@ final class ProgramSettings: ObservableObject, Identifiable {
                 saved.config = try await client.setShared(item, on: on)
                 touchesLibrary = false
             case .metalFX:
-                guard let state = next.metalFX else { return true }
-                try await client.setMetalFX(state)
-                saved.metalFX = state
+                guard let mode = next.metalFX else { return true }
+                try await client.setMetalFX(mode)
+                saved.metalFX = mode
                 touchesLibrary = false
             case .frameRate(let fps):
                 try await client.setFrameRateLimit(fps)

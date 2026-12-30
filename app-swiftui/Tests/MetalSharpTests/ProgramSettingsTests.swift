@@ -95,6 +95,21 @@ final class ProgramSettingsTests: XCTestCase {
         XCTAssertEqual(settings.notice?.text, "Failed to update the frame rate limit")
     }
 
+    func testMetalFXFactorIsSavedAndRollsBack() async {
+        backend.reply("GET /metalfx/state", ["enabled": true, "factor": 2.0])
+        let settings = await open()
+        await change(settings, .metalFX(.x1_5))
+        XCTAssertEqual(settings.values.metalFX, .x1_5)
+        XCTAssertEqual(backend.calls("POST /metalfx/toggle").last?.body["factor"] as? Double, 1.5)
+
+        backend.fail("POST /metalfx/toggle")
+        settings.apply(.metalFX(.off))
+        XCTAssertEqual(settings.values.metalFX, .off)
+        await settings.settled()
+        XCTAssertEqual(settings.values.metalFX, .x1_5)
+        XCTAssertEqual(settings.notice?.text, "Could not update MetalFX")
+    }
+
     func testDraftsSurviveUnrelatedAndRejectedSaves() async {
         let settings = await open()
         settings.drafts.env = "B=2"

@@ -91,6 +91,21 @@ final class BackendClientTests: XCTestCase {
         XCTAssertEqual(Set(backend.calls[1].body.keys), ["provider", "id", "cpuCores"])
     }
 
+    func testMetalFXModes() async throws {
+        XCTAssertEqual(MetalFXMode(["enabled": false, "factor": 1.5]), .off)
+        XCTAssertEqual(MetalFXMode(["enabled": true, "factor": 1.5]), .x1_5)
+        XCTAssertEqual(MetalFXMode(["enabled": true, "factor": 1.75]), .x1_75)
+        XCTAssertEqual(MetalFXMode(["enabled": true, "factor": 3.0]), .x2)
+        backend.reply("GET /metalfx/state", ["enabled": true, "factor": 2])
+        let loaded = try await client.metalFX()
+        XCTAssertEqual(loaded, .x2)
+
+        try await client.setMetalFX(.x1_75)
+        try await client.setMetalFX(.off)
+        let bodies = backend.calls("POST /metalfx/toggle").map { $0.body as NSDictionary }
+        XCTAssertEqual(bodies, [["enabled": true, "factor": 1.75], ["enabled": false]])
+    }
+
     func testCacheRequestsShareOneBody() async throws {
         backend.reply("POST /cache/game-size", ["lanes": ["dxmt": ["bytes": 12]]])
         let app = program("a", ["install_dir": "relative"])

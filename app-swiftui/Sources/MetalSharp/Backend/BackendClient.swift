@@ -220,12 +220,14 @@ extension BackendClient {
         SharedConfig(try await post("/config", [item.rawValue: on]))
     }
 
-    func metalFX() async throws -> MetalFXState {
-        MetalFXState(try await get("/metalfx/state"))
+    func metalFX() async throws -> MetalFXMode {
+        MetalFXMode(try await get("/metalfx/state"))
     }
 
-    func setMetalFX(_ state: MetalFXState) async throws {
-        try await post("/metalfx/toggle", ["enabled": state.enabled, "factor": state.factor])
+    func setMetalFX(_ mode: MetalFXMode) async throws {
+        var body: [String: Any] = ["enabled": mode != .off]
+        if let factor = mode.factor { body["factor"] = factor }
+        try await post("/metalfx/toggle", body)
     }
 
     /// Mullion's frame rate limit; 0 is off.
