@@ -21,7 +21,7 @@ final class MetalSharpTests: XCTestCase {
 
     func testHTTPParseReadsStatusAndBody() throws {
         let raw = Data("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\n\r\n{\"ok\":true}".utf8)
-        let parsed = try UnixHTTP.parse(raw)
+        let parsed = try UnixSocketTransport.parse(raw)
         XCTAssertEqual(parsed.status, 200)
         XCTAssertEqual(String(data: parsed.body, encoding: .utf8), "{\"ok\":true}")
     }

@@ -21,7 +21,7 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
         if !config.validation {
             await terminateStaleProductionBackend(socket: socket)
         }
-        if socketInUse(socket) {
+        if UnixSocketTransport.isListening(socket.path) {
             throw BackendError.transport("Backend socket is already in use; no foreign process will be adopted or killed")
         }
 
@@ -140,26 +140,6 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
         try? watchdog.run()
     }
 
-    private static func socketInUse(_ socket: URL) -> Bool {
-        let fd = Darwin.socket(AF_UNIX, SOCK_STREAM, 0)
-        guard fd >= 0 else { return false }
-        defer { close(fd) }
-        var addr = sockaddr_un()
-        addr.sun_family = sa_family_t(AF_UNIX)
-        let pathBytes = Array(socket.path.utf8)
-        guard pathBytes.count < MemoryLayout.size(ofValue: addr.sun_path) else { return false }
-        withUnsafeMutableBytes(of: &addr.sun_path) { buffer in
-            buffer.initializeMemory(as: UInt8.self, repeating: 0)
-            for (index, byte) in pathBytes.enumerated() { buffer[index] = byte }
-        }
-        let result = withUnsafePointer(to: &addr) { pointer in
-            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockPtr in
-                Darwin.connect(fd, sockPtr, socklen_t(MemoryLayout<sockaddr_un>.size))
-            }
-        }
-        return result == 0
-    }
-
     private static func listeningBackendPid(socket: URL) async -> pid_t? {
         let client = BackendClient(socketPath: socket.path)
         guard let status = try? await client.status(timeout: 2) else { return nil }
@@ -178,7 +158,7 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
             kill(pid, SIGKILL)
         }
         let deadline = Date().addingTimeInterval(2)
-        while Date() < deadline && socketInUse(socket) {
+        while Date() < deadline && UnixSocketTransport.isListening(socket.path) {
             try? await Task.sleep(for: .milliseconds(150))
         }
     }

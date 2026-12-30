@@ -18,29 +18,6 @@ protocol BackendTransport: Sendable {
     func send(_ request: BackendRequest) async throws -> BackendResponse
 }
 
-struct UnixSocketTransport: BackendTransport {
-    private static let queue = DispatchQueue(label: "dev.metalsharp.swiftui.backend", attributes: .concurrent)
-    let socketPath: String
-
-    func send(_ request: BackendRequest) async throws -> BackendResponse {
-        try await withCheckedThrowingContinuation { continuation in
-            Self.queue.async {
-                continuation.resume(with: Result {
-                    let response = try UnixHTTP.request(
-                        socketPath: socketPath,
-                        method: request.method,
-                        path: request.path,
-                        headers: request.headers,
-                        body: request.body,
-                        timeout: request.timeout
-                    )
-                    return BackendResponse(status: response.status, body: response.body)
-                })
-            }
-        }
-    }
-}
-
 /// The C backend's operations. Every failure is thrown as a `BackendError`.
 struct BackendClient: Sendable {
     static let defaultTimeout: TimeInterval = 30
