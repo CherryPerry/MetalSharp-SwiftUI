@@ -77,9 +77,6 @@ struct BackendClient: Sendable {
     }
 
     private func perform(_ method: String, _ path: String, body: Data?, timeout: TimeInterval) async throws -> BackendResponse {
-        guard path.hasPrefix("/"), !path.hasPrefix("//"),
-              path.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) })
-        else { throw BackendError.invalidRoute }
         var headers: [String: String] = [:]
         if let token { headers["X-MetalSharp-Client-Token"] = token }
         if body != nil { headers["Content-Type"] = "application/json" }

@@ -94,13 +94,11 @@ final class MetalSharpTests: XCTestCase {
         let data = URL(fileURLWithPath: "/Users/fixture/.metalsharp")
         XCTAssertTrue(WineShutdown.owns(
             executable: URL(fileURLWithPath: "/Users/fixture/.metalsharp/runtime/wine/bin/wineserver"),
-            data: data,
-            bundled: []
+            data: data
         ))
         XCTAssertFalse(WineShutdown.owns(
             executable: URL(fileURLWithPath: "/Applications/Wine Stable.app/Contents/Resources/wine/bin/wine64-preloader"),
-            data: data,
-            bundled: []
+            data: data
         ))
     }
 

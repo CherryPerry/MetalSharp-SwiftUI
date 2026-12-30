@@ -2,25 +2,18 @@ import Darwin
 import Foundation
 
 enum WineShutdown {
-    static func killAll(home: URL, resources: URL) {
+    static func killAll(home: URL) {
         let data = home.resolvingSymlinksInPath()
-        let bundled = ["MetalSharp-Wine.app", "MetalSharp Steam.app"].compactMap { name -> URL? in
-            let url = resources.appending(path: name)
-            return FileManager.default.fileExists(atPath: url.path) ? url.resolvingSymlinksInPath() : nil
-        }
         let own = getpid()
         for pid in pids() where pid > 1 && pid != own {
             guard let executable = executablePath(pid) else { continue }
-            if owns(executable: executable, data: data, bundled: bundled) {
+            if owns(executable: executable, data: data) {
                 kill(pid, SIGKILL)
             }
         }
     }
 
-    static func owns(executable: URL, data: URL, bundled: [URL]) -> Bool {
-        if bundled.contains(where: { executable.path.hasPrefix($0.path) }) {
-            return true
-        }
+    static func owns(executable: URL, data: URL) -> Bool {
         let dataPath = data.path.hasSuffix("/") ? data.path : data.path + "/"
         guard executable.path.hasPrefix(dataPath) else { return false }
         let relative = String(executable.path.dropFirst(dataPath.count))

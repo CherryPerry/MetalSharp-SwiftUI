@@ -40,7 +40,7 @@ final class BackendSession: ObservableObject {
                 return try HostConfig.fromEnvironment(validation: mode == .validation)
             },
             start: { try await BackendHost.start($0, launch: $1) },
-            stopWine: { WineShutdown.killAll(home: $0.home, resources: $0.resources) }
+            stopWine: { WineShutdown.killAll(home: $0.home) }
         )
     }
 

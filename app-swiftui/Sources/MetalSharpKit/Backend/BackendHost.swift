@@ -48,12 +48,6 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
         env["METALSHARP_HOME"] = config.home.path
         env[HomeRuntime.environmentKey] = HomeRuntime.detect(home: config.home)
         env["METALSHARP_BUNDLE_DIR"] = config.resources.appending(path: "bundles").path
-        let installer = config.resources.appending(path: "scripts/tools/install-homebrew.sh")
-        if FileManager.default.fileExists(atPath: installer.path) {
-            env["METALSHARP_HOMEBREW_INSTALLER"] = installer.path
-        } else {
-            env["METALSHARP_HOMEBREW_INSTALLER"] = HostConfig.repoRoot.appending(path: "tools/install-homebrew.sh").path
-        }
         let pathParts = [
             config.resources.appending(path: "tools").path,
             "/opt/homebrew/bin",

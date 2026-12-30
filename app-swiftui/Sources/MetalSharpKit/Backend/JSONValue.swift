@@ -42,7 +42,6 @@ enum JSON {
 }
 
 enum BackendError: LocalizedError, Equatable {
-    case invalidRoute
     case timeout
     case transport(String)
     case http(Int, String)
@@ -52,7 +51,6 @@ enum BackendError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidRoute: return "Invalid backend route"
         case .timeout: return "request timeout"
         case .transport(let message): return message
         case .http(let status, let message):
