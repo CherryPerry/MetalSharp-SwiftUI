@@ -32,8 +32,8 @@ enum SettingsCopy {
     }
 
     private static func candidateURLs(_ relative: String) -> [URL] {
-        [Bundle.main.resourceURL, HostConfig.repoRoot.appendingPathComponent("app-gpui/assets")]
-            .compactMap { $0?.appendingPathComponent(relative) }
+        [Bundle.main.resourceURL, HostConfig.repoRoot.appending(path: "app-gpui/assets")]
+            .compactMap { $0?.appending(path: relative) }
     }
 
     private static func collapse(_ text: String) -> String {

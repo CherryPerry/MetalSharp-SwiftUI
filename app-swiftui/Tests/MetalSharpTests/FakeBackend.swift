@@ -24,12 +24,12 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
 
     var client: BackendClient { BackendClient(transport: self) }
 
-    var calls: [Call] { locked { recorded } }
+    var calls: [Call] { lock.withLock { recorded } }
 
     func calls(_ route: String) -> [Call] { calls.filter { $0.route == route } }
 
     func on(_ route: String, _ handler: @escaping Handler) {
-        locked { handlers[route] = handler }
+        lock.withLock { handlers[route] = handler }
     }
 
     func reply(_ route: String, _ fields: [String: Any] = [:]) {
@@ -45,14 +45,14 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
     }
 
     func respond(_ route: String, status: Int, body: String) {
-        locked { raw[route] = BackendResponse(status: status, body: Data(body.utf8)) }
+        lock.withLock { raw[route] = BackendResponse(status: status, body: Data(body.utf8)) }
     }
 
     /// Keeps requests to `route` waiting until `release`.
-    func hold(_ route: String) { locked { held[route] = [] } }
+    func hold(_ route: String) { lock.withLock { held[route] = [] } }
 
     func release(_ route: String) {
-        let waiting = locked { held.removeValue(forKey: route) } ?? []
+        let waiting = lock.withLock { held.removeValue(forKey: route) } ?? []
         waiting.forEach { $0.resume() }
     }
 
@@ -65,18 +65,16 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
             timeout: request.timeout
         )
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            lock.lock()
-            recorded.append(call)
-            if held[call.route] != nil {
+            let waiting = lock.withLock {
+                recorded.append(call)
+                guard held[call.route] != nil else { return false }
                 held[call.route]?.append(continuation)
-                lock.unlock()
-            } else {
-                lock.unlock()
-                continuation.resume()
+                return true
             }
+            if !waiting { continuation.resume() }
         }
-        if let response = locked({ raw[call.route] }) { return response }
-        let handler = locked { handlers[call.route] }
+        if let response = lock.withLock({ raw[call.route] }) { return response }
+        let handler = lock.withLock { handlers[call.route] }
         let reply = try handler?(call) ?? ["ok": true]
         return BackendResponse(status: 200, body: try JSONSerialization.data(withJSONObject: reply))
     }
@@ -89,12 +87,6 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
             stored.merge(call.body) { _, new in new }
             return ["ok": true].merging(stored) { _, new in new }
         }
-    }
-
-    private func locked<T>(_ body: () -> T) -> T {
-        lock.lock()
-        defer { lock.unlock() }
-        return body()
     }
 }
 
@@ -115,7 +107,7 @@ func eventually(_ what: String = "condition", file: StaticString = #filePath, li
             XCTFail("Timed out waiting for \(what)", file: file, line: line)
             return
         }
-        try? await Task.sleep(nanoseconds: 5_000_000)
+        try? await Task.sleep(for: .milliseconds(5))
     }
 }
 
@@ -138,8 +130,8 @@ final class FakeHost: RunningBackend, @unchecked Sendable {
 /// A temp user home with a `.metalsharp` folder and fake backends started in it.
 final class SessionFixture: @unchecked Sendable {
     let backend = FakeBackend()
-    let userHome = FileManager.default.temporaryDirectory.appendingPathComponent("ms-session-\(UUID().uuidString)")
-    var home: URL { userHome.appendingPathComponent(".metalsharp") }
+    let userHome = FileManager.default.temporaryDirectory.appending(path: "ms-session-\(UUID().uuidString)")
+    var home: URL { userHome.appending(path: ".metalsharp") }
     var validation = false
     var startError: Error?
     var variant = Variant()
@@ -160,7 +152,7 @@ final class SessionFixture: @unchecked Sendable {
 
     func completeSetup() {
         try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
-        try? #"{"completed":true}"#.write(to: home.appendingPathComponent("setup.json"), atomically: true, encoding: .utf8)
+        try? #"{"completed":true}"#.write(to: home.appending(path: "setup.json"), atomically: true, encoding: .utf8)
     }
 
     @MainActor

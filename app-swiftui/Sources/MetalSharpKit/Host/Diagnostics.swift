@@ -20,11 +20,11 @@ enum Diagnostics {
 
 enum ProblemReport {
     static func write(home: URL, app: SharpApp, tuning: GameTuning, version: String) throws -> URL {
-        let desktop = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")
+        let desktop = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Desktop")
         try FileManager.default.createDirectory(at: desktop, withIntermediateDirectories: true)
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "")
-        let zip = desktop.appendingPathComponent("MetalSharp-\(slug(app.name))-\(stamp).zip")
-        let staging = FileManager.default.temporaryDirectory.appendingPathComponent("metalsharp-report-\(UUID().uuidString)")
+        let zip = desktop.appending(path: "MetalSharp-\(slug(app.name))-\(stamp).zip")
+        let staging = FileManager.default.temporaryDirectory.appending(path: "metalsharp-report-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: staging) }
 
@@ -39,18 +39,18 @@ enum ProblemReport {
                 }
                 return redacted
             }
-            try? lines.joined(separator: "\n").write(to: staging.appendingPathComponent(name), atomically: true, encoding: .utf8)
+            try? lines.joined(separator: "\n").write(to: staging.appending(path: name), atomically: true, encoding: .utf8)
         }
 
-        let logs = home.appendingPathComponent("logs")
+        let logs = home.appending(path: "logs")
         if let files = try? FileManager.default.contentsOfDirectory(at: logs, includingPropertiesForKeys: nil) {
             for file in files where file.pathExtension == "log" || file.lastPathComponent.hasSuffix(".log") {
                 copyRedacted(file, to: "logs/\(file.lastPathComponent)")
             }
         }
-        try? FileManager.default.createDirectory(at: staging.appendingPathComponent("logs"), withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: staging.appending(path: "logs"), withIntermediateDirectories: true)
 
-        let launches = logs.appendingPathComponent("launches")
+        let launches = logs.appending(path: "launches")
         if let files = try? FileManager.default.contentsOfDirectory(at: launches, includingPropertiesForKeys: [.contentModificationDateKey]) {
             let newest = files.sorted { a, b in
                 let da = (try? a.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
@@ -62,7 +62,7 @@ enum ProblemReport {
                 let text = ((try? String(contentsOf: file, encoding: .utf8)) ?? "").lowercased()
                 let needles = [app.name, app.exePath, app.installDir, app.id].map { $0.lowercased() }.filter { !$0.isEmpty }
                 if needles.contains(where: { text.contains($0) }) {
-                    try? FileManager.default.createDirectory(at: staging.appendingPathComponent("launches"), withIntermediateDirectories: true)
+                    try? FileManager.default.createDirectory(at: staging.appending(path: "launches"), withIntermediateDirectories: true)
                     copyRedacted(file, to: "launches/\(file.lastPathComponent)")
                     kept += 1
                     if kept >= 5 { break }
@@ -83,7 +83,7 @@ enum ProblemReport {
         if let user, user.count > 1 {
             system = system.replacingOccurrences(of: user, with: "USER")
         }
-        try system.write(to: staging.appendingPathComponent("system.txt"), atomically: true, encoding: .utf8)
+        try system.write(to: staging.appending(path: "system.txt"), atomically: true, encoding: .utf8)
 
         if FileManager.default.fileExists(atPath: zip.path) {
             try FileManager.default.removeItem(at: zip)

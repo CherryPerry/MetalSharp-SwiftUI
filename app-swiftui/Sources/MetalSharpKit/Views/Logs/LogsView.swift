@@ -42,7 +42,7 @@ struct LogsView: View {
             HStack {
                 Button("Open Logs Folder") {
                     if let home = model.home {
-                        HostActions.openFolder(home.appendingPathComponent("logs"))
+                        HostActions.openFolder(home.appending(path: "logs"))
                     }
                 }
                 Button("Copy") {

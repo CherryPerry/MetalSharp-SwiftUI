@@ -259,7 +259,7 @@ final class AppModel: ObservableObject {
     func openBottleFolder(_ app: SharpApp) {
         guard let home else { return }
         let id = app.bottleId.isEmpty ? app.id : app.bottleId
-        HostActions.openFolder(home.appendingPathComponent("bottles/\(id)"))
+        HostActions.openFolder(home.appending(path: "bottles/\(id)"))
     }
 
     // MARK: Doctor

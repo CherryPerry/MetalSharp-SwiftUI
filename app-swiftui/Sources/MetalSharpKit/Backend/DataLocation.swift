@@ -19,8 +19,7 @@ enum DataLocationLookup {
     static let marker = ".metalsharp-data.json"
 
     static func location(home: URL) -> DataLocation {
-        var isDir: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: home.path, isDirectory: &isDir) || isSymlink(home) else {
+        guard FileManager.default.fileExists(atPath: home.path) || isSymlink(home) else {
             return .missing
         }
         if !isSymlink(home) {
@@ -33,7 +32,7 @@ enum DataLocationLookup {
         if target.hasPrefix("/") {
             folder = URL(fileURLWithPath: target)
         } else {
-            folder = home.deletingLastPathComponent().appendingPathComponent(target)
+            folder = home.deletingLastPathComponent().appending(path: target)
         }
         let name = driveName(of: folder)
         var folderIsDir: ObjCBool = false
@@ -51,8 +50,8 @@ enum DataLocationLookup {
         }
         guard let id = readId(in: recordPath(home: home)) else { return false }
         for drive in drives ?? Self.drives() {
-            let folder = drive.appendingPathComponent(driveFolder)
-            if readId(in: folder.appendingPathComponent(marker)) == id {
+            let folder = drive.appending(path: driveFolder)
+            if readId(in: folder.appending(path: marker)) == id {
                 return link(home: home, folder: folder) && writeRecord(home: home, folder: folder, id: id)
             }
         }
@@ -60,7 +59,7 @@ enum DataLocationLookup {
     }
 
     static func isFirstLaunch(home: URL) -> Bool {
-        !JSON.bool(JSON.object(contentsOf: home.appendingPathComponent("setup.json")), "completed")
+        !JSON.bool(JSON.object(contentsOf: home.appending(path: "setup.json")), "completed")
     }
 
     static func driveName(of folder: URL) -> String {
@@ -77,7 +76,7 @@ enum DataLocationLookup {
 
     private static func recordPath(home: URL) -> URL {
         home.deletingLastPathComponent()
-            .appendingPathComponent("Library/Application Support/MetalSharp/data-location.json")
+            .appending(path: "Library/Application Support/MetalSharp/data-location.json")
     }
 
     private static func readId(in file: URL) -> String? {

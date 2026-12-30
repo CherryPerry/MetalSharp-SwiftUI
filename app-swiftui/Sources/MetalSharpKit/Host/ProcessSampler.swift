@@ -28,8 +28,8 @@ enum ProcessSampler {
 
     static func candidates(resources: URL) -> [URL] {
         [
-            resources.appendingPathComponent("scripts/tools/native/\(helperName)"),
-            HostConfig.repoRoot.appendingPathComponent("app/native/\(helperName)"),
+            resources.appending(path: "scripts/tools/native/\(helperName)"),
+            HostConfig.repoRoot.appending(path: "app/native/\(helperName)"),
         ]
     }
 
@@ -68,7 +68,7 @@ struct UIState: Codable, Equatable {
     var showHidden = false
 
     static func path(home: URL) -> URL {
-        home.appendingPathComponent("swiftui-ui-state.json")
+        home.appending(path: "swiftui-ui-state.json")
     }
 
     static func load(home: URL) -> UIState {

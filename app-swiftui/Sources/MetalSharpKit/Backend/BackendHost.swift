@@ -47,15 +47,15 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
         if let token { env["METALSHARP_CLIENT_TOKEN"] = token }
         env["METALSHARP_HOME"] = config.home.path
         env[HomeRuntime.environmentKey] = HomeRuntime.detect(home: config.home)
-        env["METALSHARP_BUNDLE_DIR"] = config.resources.appendingPathComponent("bundles").path
-        let installer = config.resources.appendingPathComponent("scripts/tools/install-homebrew.sh")
+        env["METALSHARP_BUNDLE_DIR"] = config.resources.appending(path: "bundles").path
+        let installer = config.resources.appending(path: "scripts/tools/install-homebrew.sh")
         if FileManager.default.fileExists(atPath: installer.path) {
             env["METALSHARP_HOMEBREW_INSTALLER"] = installer.path
         } else {
-            env["METALSHARP_HOMEBREW_INSTALLER"] = HostConfig.repoRoot.appendingPathComponent("tools/install-homebrew.sh").path
+            env["METALSHARP_HOMEBREW_INSTALLER"] = HostConfig.repoRoot.appending(path: "tools/install-homebrew.sh").path
         }
         let pathParts = [
-            config.resources.appendingPathComponent("tools").path,
+            config.resources.appending(path: "tools").path,
             "/opt/homebrew/bin",
             "/usr/local/bin",
             "/usr/local/sbin",
@@ -75,7 +75,7 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
         ] {
             let key = "METALSHARP_\(name)_PATH"
             env.removeValue(forKey: key)
-            let tool = config.resources.appendingPathComponent("tools/\(file)")
+            let tool = config.resources.appending(path: "tools/\(file)")
             if FileManager.default.fileExists(atPath: tool.path) {
                 env[key] = tool.path
             }
@@ -106,7 +106,7 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
                 stop(process)
                 throw BackendError.transport("Owned backend did not become ready within 15 seconds")
             }
-            try? await Task.sleep(nanoseconds: 100_000_000)
+            try? await Task.sleep(for: .milliseconds(100))
         }
     }
 
@@ -179,13 +179,13 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
             kill(pid, SIGTERM)
             let deadline = Date().addingTimeInterval(3)
             while Date() < deadline && kill(pid, 0) == 0 {
-                try? await Task.sleep(nanoseconds: 200_000_000)
+                try? await Task.sleep(for: .milliseconds(200))
             }
             kill(pid, SIGKILL)
         }
         let deadline = Date().addingTimeInterval(2)
         while Date() < deadline && socketInUse(socket) {
-            try? await Task.sleep(nanoseconds: 150_000_000)
+            try? await Task.sleep(for: .milliseconds(150))
         }
     }
 
@@ -202,28 +202,24 @@ final class PendingLaunch: @unchecked Sendable {
     private var process: Process?
     private var cancelled = false
 
-    var isCancelled: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return cancelled
-    }
+    var isCancelled: Bool { lock.withLock { cancelled } }
 
     func spawn(_ process: Process) throws {
-        lock.lock()
-        defer { lock.unlock() }
-        if cancelled { throw CancellationError() }
-        do {
-            try process.run()
-        } catch {
-            throw BackendError.transport("Could not spawn packaged C backend")
+        try lock.withLock {
+            if cancelled { throw CancellationError() }
+            do {
+                try process.run()
+            } catch {
+                throw BackendError.transport("Could not spawn packaged C backend")
+            }
+            self.process = process
         }
-        self.process = process
     }
 
     func cancel() {
-        lock.lock()
-        defer { lock.unlock() }
-        cancelled = true
-        if let process, process.isRunning { kill(process.processIdentifier, SIGTERM) }
+        lock.withLock {
+            cancelled = true
+            if let process, process.isRunning { kill(process.processIdentifier, SIGTERM) }
+        }
     }
 }

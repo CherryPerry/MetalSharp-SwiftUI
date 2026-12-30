@@ -50,7 +50,7 @@ final class MetalSharpTests: XCTestCase {
         let user = URL(fileURLWithPath: "/Users/fixture")
         XCTAssertThrowsError(try HostConfig.validateHome(URL(fileURLWithPath: "/"), userHome: user))
         XCTAssertThrowsError(try HostConfig.validateHome(user, userHome: user))
-        XCTAssertThrowsError(try HostConfig.validateHome(user.appendingPathComponent(".metalsharp"), userHome: user))
+        XCTAssertThrowsError(try HostConfig.validateHome(user.appending(path: ".metalsharp"), userHome: user))
         XCTAssertNoThrow(try HostConfig.validateHome(URL(fileURLWithPath: "/tmp/metalsharp-swiftui-safe-fixture"), userHome: user))
     }
 
@@ -60,15 +60,15 @@ final class MetalSharpTests: XCTestCase {
     }
 
     func testHostConfigFindsResources() throws {
-        XCTAssertTrue(FileManager.default.fileExists(atPath: HostConfig.repoRoot.appendingPathComponent("app/src-c/Makefile").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: HostConfig.repoRoot.appending(path: "app/src-c/Makefile").path))
         let environment = ["METALSHARP_SWIFTUI_HOME": "/tmp/ms-config-fixture", "METALSHARP_SWIFTUI_BACKEND": "/bin/sh"]
         let resources = try makeRuntimeHome()
         defer { try? FileManager.default.removeItem(at: resources) }
 
         let dev = try HostConfig.fromEnvironment(validation: true, environment: environment, bundleResources: resources)
-        XCTAssertEqual(dev.resources, HostConfig.repoRoot.appendingPathComponent("app"))
+        XCTAssertEqual(dev.resources, HostConfig.repoRoot.appending(path: "app"))
 
-        let backend = resources.appendingPathComponent("runtime/metalsharp-backend")
+        let backend = resources.appending(path: "runtime/metalsharp-backend")
         try FileManager.default.createDirectory(at: backend.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data().write(to: backend)
         let packaged = try HostConfig.fromEnvironment(
@@ -115,7 +115,7 @@ final class MetalSharpTests: XCTestCase {
     }
 
     func testFirstLaunchWhenSetupMissing() {
-        let home = FileManager.default.temporaryDirectory.appendingPathComponent("ms-swiftui-setup-\(UUID().uuidString)")
+        let home = FileManager.default.temporaryDirectory.appending(path: "ms-swiftui-setup-\(UUID().uuidString)")
         XCTAssertTrue(DataLocationLookup.isFirstLaunch(home: home))
     }
 
@@ -123,22 +123,22 @@ final class MetalSharpTests: XCTestCase {
         let files = FileManager.default
         let root = try makeRuntimeHome()
         defer { try? files.removeItem(at: root) }
-        let home = root.appendingPathComponent(".metalsharp")
-        let record = root.appendingPathComponent("Library/Application Support/MetalSharp/data-location.json")
+        let home = root.appending(path: ".metalsharp")
+        let record = root.appending(path: "Library/Application Support/MetalSharp/data-location.json")
         try files.createDirectory(at: record.deletingLastPathComponent(), withIntermediateDirectories: true)
         try #"{"id":"mine"}"#.write(to: record, atomically: true, encoding: .utf8)
-        try files.createSymbolicLink(atPath: home.path, withDestinationPath: root.appendingPathComponent("gone/MetalSharp").path)
+        try files.createSymbolicLink(atPath: home.path, withDestinationPath: root.appending(path: "gone/MetalSharp").path)
         let drives = try ["other", "mine"].map { id in
-            let drive = root.appendingPathComponent(id)
-            let folder = drive.appendingPathComponent(DataLocationLookup.driveFolder)
+            let drive = root.appending(path: id)
+            let folder = drive.appending(path: DataLocationLookup.driveFolder)
             try files.createDirectory(at: folder, withIntermediateDirectories: true)
-            try #"{"id":"\#(id)"}"#.write(to: folder.appendingPathComponent(DataLocationLookup.marker), atomically: true, encoding: .utf8)
+            try #"{"id":"\#(id)"}"#.write(to: folder.appending(path: DataLocationLookup.marker), atomically: true, encoding: .utf8)
             return drive
         }
 
         XCTAssertFalse(DataLocationLookup.reconnect(home: home, drives: [drives[0]]))
         XCTAssertTrue(DataLocationLookup.reconnect(home: home, drives: drives))
-        let expected = drives[1].appendingPathComponent(DataLocationLookup.driveFolder).path
+        let expected = drives[1].appending(path: DataLocationLookup.driveFolder).path
         XCTAssertEqual(try files.destinationOfSymbolicLink(atPath: home.path), expected)
         XCTAssertEqual(JSON.string(JSON.object(contentsOf: record), "folder"), expected)
         XCTAssertTrue(DataLocationLookup.drives().allSatisfy { $0.path.hasPrefix("/Volumes/") })
@@ -148,10 +148,10 @@ final class MetalSharpTests: XCTestCase {
         let home = try makeRuntimeHome()
         defer { try? FileManager.default.removeItem(at: home) }
         try writeSetup(home, variant: "regular")
-        try FileManager.default.createDirectory(at: home.appendingPathComponent("config"), withIntermediateDirectories: true)
-        try "fex\n".write(to: home.appendingPathComponent("config/active-runtime"), atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: home.appending(path: "config"), withIntermediateDirectories: true)
+        try "fex\n".write(to: home.appending(path: "config/active-runtime"), atomically: true, encoding: .utf8)
         try FileManager.default.createDirectory(
-            at: home.appendingPathComponent("runtime/MetalSharp-Wine-x86_64.app"),
+            at: home.appending(path: "runtime/MetalSharp-Wine-x86_64.app"),
             withIntermediateDirectories: true
         )
         XCTAssertEqual(HomeRuntime.detect(home: home), "fex")
@@ -162,7 +162,7 @@ final class MetalSharpTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: home) }
         try writeSetup(home, variant: "fex")
         try FileManager.default.createDirectory(
-            at: home.appendingPathComponent("runtime/MetalSharp-Wine-x86_64.app"),
+            at: home.appending(path: "runtime/MetalSharp-Wine-x86_64.app"),
             withIntermediateDirectories: true
         )
         XCTAssertEqual(HomeRuntime.detect(home: home), "fex")
@@ -172,7 +172,7 @@ final class MetalSharpTests: XCTestCase {
         let home = try makeRuntimeHome()
         defer { try? FileManager.default.removeItem(at: home) }
         try FileManager.default.createDirectory(
-            at: home.appendingPathComponent("runtime/MetalSharp-Wine.app"),
+            at: home.appending(path: "runtime/MetalSharp-Wine.app"),
             withIntermediateDirectories: true
         )
         XCTAssertEqual(HomeRuntime.detect(home: home), "fex")
@@ -232,13 +232,13 @@ final class MetalSharpTests: XCTestCase {
     }
 
     private func makeRuntimeHome() throws -> URL {
-        let home = FileManager.default.temporaryDirectory.appendingPathComponent("ms-swiftui-runtime-\(UUID().uuidString)")
+        let home = FileManager.default.temporaryDirectory.appending(path: "ms-swiftui-runtime-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         return home
     }
 
     private func writeSetup(_ home: URL, variant: String) throws {
         let payload = #"{"completed":true,"runtime_variant":"\#(variant)"}"#
-        try payload.write(to: home.appendingPathComponent("setup.json"), atomically: true, encoding: .utf8)
+        try payload.write(to: home.appending(path: "setup.json"), atomically: true, encoding: .utf8)
     }
 }

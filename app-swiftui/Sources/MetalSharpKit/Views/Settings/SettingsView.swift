@@ -24,7 +24,7 @@ struct SettingsView: View {
                                 }
                                 Button(SettingsCopy.settings("ui.settings.openLogs")) {
                                     if let home = model.home {
-                                        HostActions.openFolder(home.appendingPathComponent("logs"))
+                                        HostActions.openFolder(home.appending(path: "logs"))
                                     }
                                 }
                             }

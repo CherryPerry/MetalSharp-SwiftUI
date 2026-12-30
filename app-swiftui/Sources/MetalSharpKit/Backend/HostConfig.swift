@@ -6,7 +6,7 @@ struct HostConfig: Sendable {
     var resources: URL
     var validation: Bool
 
-    var socket: URL { home.appendingPathComponent("run/backend.sock") }
+    var socket: URL { home.appending(path: "run/backend.sock") }
 
     static func fromEnvironment(
         validation: Bool,
@@ -21,11 +21,11 @@ struct HostConfig: Sendable {
             {
                 home = URL(fileURLWithPath: override)
             } else {
-                home = FileManager.default.temporaryDirectory.appendingPathComponent("metalsharp-swiftui-validation")
+                home = FileManager.default.temporaryDirectory.appending(path: "metalsharp-swiftui-validation")
             }
             try validateHome(home, userHome: userHome)
         } else {
-            home = userHome.appendingPathComponent(".metalsharp")
+            home = userHome.appending(path: ".metalsharp")
         }
         try checkSocketPath(home)
 
@@ -35,9 +35,9 @@ struct HostConfig: Sendable {
             resources = bundleResources
             binary = bundled
         } else {
-            resources = repoRoot.appendingPathComponent("app")
+            resources = repoRoot.appending(path: "app")
             let build = environment["METALSHARP_VARIANT"] == "fex" ? "build-fex" : "build"
-            binary = resources.appendingPathComponent("src-c/\(build)/metalsharp-backend")
+            binary = resources.appending(path: "src-c/\(build)/metalsharp-backend")
         }
         if let override = environment["METALSHARP_SWIFTUI_BACKEND"]
             ?? environment["METALSHARP_GPUI_BACKEND"]
@@ -56,7 +56,7 @@ struct HostConfig: Sendable {
     }
 
     private static func bundledBackend(in resources: URL) -> URL? {
-        let backend = resources.appendingPathComponent("runtime/metalsharp-backend")
+        let backend = resources.appending(path: "runtime/metalsharp-backend")
         return FileManager.default.isReadableFile(atPath: backend.path) ? backend : nil
     }
 
@@ -65,7 +65,7 @@ struct HostConfig: Sendable {
     static let repoRoot = (0..<5).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
 
     static func checkSocketPath(_ home: URL) throws {
-        let socket = home.appendingPathComponent("run/backend.sock").path
+        let socket = home.appending(path: "run/backend.sock").path
         if socket.utf8.count >= 104 {
             throw BackendError.transport("MetalSharp home path is too long for the backend socket")
         }
@@ -77,14 +77,13 @@ struct HostConfig: Sendable {
             throw BackendError.transport("Use an absolute dedicated validation home without parent traversal")
         }
         if path == "/" || home.standardizedFileURL == userHome.standardizedFileURL
-            || path.hasPrefix(userHome.appendingPathComponent(".metalsharp").path)
+            || path.hasPrefix(userHome.appending(path: ".metalsharp").path)
         {
             throw BackendError.transport("Refusing production data as validation home")
         }
         var ancestor = home
         while true {
-            var isDir: ObjCBool = false
-            if FileManager.default.fileExists(atPath: ancestor.path, isDirectory: &isDir) {
+            if FileManager.default.fileExists(atPath: ancestor.path) {
                 let values = try ancestor.resourceValues(forKeys: [.isSymbolicLinkKey])
                 if values.isSymbolicLink == true && ancestor.path != "/tmp" && ancestor.path != "/var" {
                     throw BackendError.transport("Validation home must not traverse user-created symlinks")

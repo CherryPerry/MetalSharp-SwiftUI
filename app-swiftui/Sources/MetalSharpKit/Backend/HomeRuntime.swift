@@ -5,15 +5,15 @@ enum HomeRuntime {
 
     /// The Wine runtime the shared home already uses. The launcher does not write this choice.
     static func detect(home: URL) -> String {
-        if let recorded = readToken(home.appendingPathComponent("config/active-runtime")) {
+        if let recorded = readToken(home.appending(path: "config/active-runtime")) {
             return recorded
         }
-        let setup = JSON.object(contentsOf: home.appendingPathComponent("setup.json"))
+        let setup = JSON.object(contentsOf: home.appending(path: "setup.json"))
         if let recorded = normalize(JSON.string(setup, "runtime_variant")) {
             return recorded
         }
-        let fexApp = exists(home.appendingPathComponent("runtime/MetalSharp-Wine.app"))
-        let regularApp = exists(home.appendingPathComponent("runtime/MetalSharp-Wine-x86_64.app"))
+        let fexApp = exists(home.appending(path: "runtime/MetalSharp-Wine.app"))
+        let regularApp = exists(home.appending(path: "runtime/MetalSharp-Wine-x86_64.app"))
         if fexApp && !regularApp {
             return "fex"
         }

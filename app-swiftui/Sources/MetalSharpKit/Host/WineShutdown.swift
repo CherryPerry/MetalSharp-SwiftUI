@@ -5,7 +5,7 @@ enum WineShutdown {
     static func killAll(home: URL, resources: URL) {
         let data = home.resolvingSymlinksInPath()
         let bundled = ["MetalSharp-Wine.app", "MetalSharp Steam.app"].compactMap { name -> URL? in
-            let url = resources.appendingPathComponent(name)
+            let url = resources.appending(path: name)
             return FileManager.default.fileExists(atPath: url.path) ? url.resolvingSymlinksInPath() : nil
         }
         let own = getpid()
