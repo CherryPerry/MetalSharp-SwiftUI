@@ -368,7 +368,7 @@ FEX-only rows (CrossArchitecture, EAC/Linux engine, MoltenVK ray tracing) appear
 └────────────┴────────────────────────────────────┘
 ```
 
-- Graphics: sync, MetalFX (Off, 1.5×, 1.75×, 2×), HUD, lane, Mullion switches, OpenGL/Vulkan renderer, RTX Remix, D3DMetal cache when available
+- Graphics: sync, MetalFX (Off, 1.5×, 1.75×, 2×), HUD with a choice of its 20 metrics, lane, Mullion switches, OpenGL/Vulkan renderer, RTX Remix, D3DMetal cache when available
 - Runtime: launch executable, controller input (Shared, Off, Xbox, DirectInput), Report a problem
 - Advanced: launch args, Wine tools (`POST /game-tuning/tool`), DLL overrides, Windows version, CPU cores, low priority, environment, mod-loader scan of the install folder
 - Display: name, window mode (Shared, Default, Windowed, Fullscreen), resolution with a Shared choice, FPS limit on Mullion (Off, 30, 60), Retina, aspect, hide

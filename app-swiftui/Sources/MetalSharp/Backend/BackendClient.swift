@@ -220,6 +220,11 @@ extension BackendClient {
         SharedConfig(try await post("/config", [item.rawValue: on]))
     }
 
+    func setHUDMetrics(_ metrics: Set<HUDMetric>) async throws -> SharedConfig {
+        let list = HUDMetric.allCases.filter(metrics.contains).map(\.rawValue).joined(separator: ",")
+        return SharedConfig(try await post("/config", ["metalHudElements": list]))
+    }
+
     func metalFX() async throws -> MetalFXMode {
         MetalFXMode(try await get("/metalfx/state"))
     }

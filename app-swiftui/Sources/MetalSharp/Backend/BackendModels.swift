@@ -62,9 +62,62 @@ enum SharedSwitch: String, CaseIterable {
     case msync, metalHud, x87Acceleration, rayTracing
 }
 
+/// A metric the Metal HUD can show. Raw values are the names `MTL_HUD_ELEMENTS` takes.
+enum HUDMetric: String, CaseIterable, Identifiable {
+    case fps
+    case fpsGraph = "fpsgraph"
+    case frameInterval = "frameinterval"
+    case frameIntervalGraph = "frameintervalgraph"
+    case frameIntervalHistogram = "frameintervalhistogram"
+    case presentDelay = "presentdelay"
+    case gpuTime = "gputime"
+    case gpuTimeline = "gputimeline"
+    case commandBuffers = "metalcpu"
+    case topCommandBuffers = "toplabeledcommandbuffers"
+    case topEncoders = "toplabeledencoders"
+    case shaders
+    case memory
+    case thermal
+    case disk
+    case frameNumber = "framenumber"
+    case device
+    case rosetta
+    case layerSize = "layersize"
+    case layerScale = "layerscale"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .fps: return "FPS"
+        case .fpsGraph: return "FPS graph"
+        case .frameInterval: return "Frame interval"
+        case .frameIntervalGraph: return "Frame interval graph"
+        case .frameIntervalHistogram: return "Frame interval histogram"
+        case .presentDelay: return "Present delay"
+        case .gpuTime: return "GPU time"
+        case .gpuTimeline: return "GPU timeline"
+        case .commandBuffers: return "Command buffers"
+        case .topCommandBuffers: return "Top command buffers"
+        case .topEncoders: return "Top encoders"
+        case .shaders: return "Shader compiler"
+        case .memory: return "Memory"
+        case .thermal: return "Thermal state"
+        case .disk: return "Disk"
+        case .frameNumber: return "Frame number"
+        case .device: return "Device"
+        case .rosetta: return "Rosetta"
+        case .layerSize: return "Layer size"
+        case .layerScale: return "Layer scale"
+        }
+    }
+}
+
 struct SharedConfig: Equatable {
     var msync = true
     var metalHud = false
+    /// Empty leaves the HUD's own selection.
+    var hudMetrics: Set<HUDMetric> = []
     var x87Acceleration = false
     var rayTracing = false
 
@@ -73,6 +126,7 @@ struct SharedConfig: Equatable {
     init(_ value: [String: Any]) {
         msync = value["msync"] as? Bool != false
         metalHud = JSON.bool(value, "metalHud")
+        hudMetrics = Set(JSON.string(value, "metalHudElements").split(separator: ",").compactMap { HUDMetric(rawValue: String($0)) })
         x87Acceleration = JSON.bool(value, "x87Acceleration")
         rayTracing = JSON.bool(value, "rayTracing")
     }

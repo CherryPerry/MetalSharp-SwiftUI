@@ -110,6 +110,31 @@ final class ProgramSettingsTests: XCTestCase {
         XCTAssertEqual(settings.notice?.text, "Could not update MetalFX")
     }
 
+    func testHUDMetricsAreSavedTogetherAndRollBack() async {
+        backend.storeConfig(["metalHud": true, "metalHudElements": "memory,unknown"])
+        let settings = await open()
+        func sent() -> String? { backend.calls("POST /config").last?.body["metalHudElements"] as? String }
+        XCTAssertEqual(settings.values.config?.hudMetrics, [.memory])
+
+        settings.apply(.hudMetric(.gpuTime, on: true))
+        settings.apply(.hudMetric(.fps, on: true))
+        XCTAssertEqual(settings.values.config?.hudMetrics, [.memory, .gpuTime, .fps])
+        await settings.settled()
+        XCTAssertEqual(sent(), "fps,gputime,memory")
+        XCTAssertEqual(settings.values.config?.hudMetrics, [.memory, .gpuTime, .fps])
+        XCTAssertEqual(settings.values.config?.metalHud, true)
+
+        for metric in [HUDMetric.memory, .gpuTime, .fps] { settings.apply(.hudMetric(metric, on: false)) }
+        await settings.settled()
+        XCTAssertEqual(sent(), "")
+        XCTAssertEqual(settings.values.config?.hudMetrics, [])
+
+        backend.reject("POST /config")
+        await change(settings, .hudMetric(.disk, on: true))
+        XCTAssertEqual(settings.values.config?.hudMetrics, [])
+        XCTAssertEqual(settings.notice?.text, "Could not update the Metal HUD")
+    }
+
     func testDraftsSurviveUnrelatedAndRejectedSaves() async {
         let settings = await open()
         settings.drafts.env = "B=2"

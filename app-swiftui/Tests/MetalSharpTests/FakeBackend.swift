@@ -80,10 +80,14 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
     }
 
     /// Keeps tuning in memory and answers saves with the whole of it, as the backend does.
-    func storeTuning(_ initial: [String: Any] = [:]) {
+    func storeTuning(_ initial: [String: Any] = [:]) { store("/game-tuning", initial) }
+
+    func storeConfig(_ initial: [String: Any] = [:]) { store("/config", initial) }
+
+    private func store(_ path: String, _ initial: [String: Any]) {
         var stored = initial
-        on("GET /game-tuning") { _ in ["ok": true].merging(stored) { _, new in new } }
-        on("POST /game-tuning") { call in
+        on("GET \(path)") { _ in ["ok": true].merging(stored) { _, new in new } }
+        on("POST \(path)") { call in
             stored.merge(call.body) { _, new in new }
             return ["ok": true].merging(stored) { _, new in new }
         }

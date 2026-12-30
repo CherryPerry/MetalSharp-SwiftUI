@@ -8,6 +8,7 @@ enum SettingsChange {
     case dllOverrides(String)
     case modLoaders([FoundModLoader])
     case shared(SharedSwitch, on: Bool)
+    case hudMetric(HUDMetric, on: Bool)
     case metalFX(MetalFXMode)
     case frameRate(Int)
     case lane(Lane)
@@ -234,6 +235,8 @@ final class ProgramSettings: ObservableObject, Identifiable {
         case .dllOverrides(let text): values.tuning.dllOverrides = text
         case .modLoaders(let found): values.tuning.dllOverrides = ModLoader.dllOverrides(from: found, existing: values.tuning.dllOverrides)
         case .shared(let item, let on): values.config?[item] = on
+        case .hudMetric(let metric, let on):
+            if on { values.config?.hudMetrics.insert(metric) } else { values.config?.hudMetrics.remove(metric) }
         case .metalFX(let mode): if values.metalFX != nil { values.metalFX = mode }
         case .frameRate(let fps): values.frameRate = fps
         case .lane(let lane): values.app.engine = lane.rawValue
@@ -255,6 +258,10 @@ final class ProgramSettings: ObservableObject, Identifiable {
             switch change {
             case .shared(let item, let on):
                 saved.config = try await client.setShared(item, on: on)
+                touchesLibrary = false
+            case .hudMetric:
+                guard let config = next.config else { return true }
+                saved.config = try await client.setHUDMetrics(config.hudMetrics)
                 touchesLibrary = false
             case .metalFX:
                 guard let mode = next.metalFX else { return true }
@@ -307,6 +314,7 @@ final class ProgramSettings: ObservableObject, Identifiable {
 
     private static func fallback(for change: SettingsChange) -> String {
         switch change {
+        case .hudMetric: return "Could not update the Metal HUD"
         case .metalFX: return "Could not update MetalFX"
         case .frameRate: return "Failed to update the frame rate limit"
         case .lane, .name, .launchArgs, .preference, .coverPosition: return "Request failed"

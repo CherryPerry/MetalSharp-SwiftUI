@@ -104,6 +104,38 @@ private struct DraftField: View {
     }
 }
 
+private struct HUDMetricsPicker: View {
+    @ObservedObject var settings: ProgramSettings
+
+    private var chosen: Set<HUDMetric> { settings.values.config?.hudMetrics ?? [] }
+
+    var body: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(SettingsCopy.text("None chosen shows the HUD's own selection."))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
+                    ForEach(Array(stride(from: 0, to: HUDMetric.allCases.count, by: 2)), id: \.self) { start in
+                        GridRow {
+                            ForEach(HUDMetric.allCases[start..<min(start + 2, HUDMetric.allCases.count)]) { metric in
+                                Toggle(metric.title, isOn: settings.binding(
+                                    { $0.values.config?.hudMetrics.contains(metric) ?? false },
+                                    { .hudMetric(metric, on: $0) }
+                                ))
+                                .toggleStyle(.checkbox)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        } label: {
+            LabeledContent("Metrics", value: chosen.isEmpty ? "HUD default" : "\(chosen.count)")
+        }
+    }
+}
+
 struct ProgramSettingsView: View {
     var body: some View {
         ProgramSettingsHost(window: "program-settings") { ProgramSettingsForm(settings: $0) }
@@ -223,6 +255,8 @@ private struct ProgramSettingsForm: View {
                 )
             }
             .disabled(settings.values.config == nil)
+            HUDMetricsPicker(settings: settings)
+                .disabled(settings.values.config == nil)
             LanePicker(variant: variant, engine: settings.app.engine, select: { settings.apply(.lane($0)) }) {
                 SettingLabel(
                     title: "Renderer",
