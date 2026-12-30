@@ -234,11 +234,11 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func setEngine(_ app: SharpApp, engine: String) {
+    func setLane(_ app: SharpApp, to lane: Lane) {
         guard let client else { return }
         Task {
             do {
-                try await client.setEngine(engine, for: app.id)
+                try await client.setEngine(lane, for: app.id)
                 banner = "Graphics backend updated"
                 await refreshLibrary()
             } catch {

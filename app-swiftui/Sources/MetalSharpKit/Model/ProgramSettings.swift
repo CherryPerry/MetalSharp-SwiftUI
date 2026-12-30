@@ -19,7 +19,7 @@ enum SettingsChange: Equatable {
     case shared(SharedSwitch, on: Bool)
     case metalFX(Bool)
     case frameRate(Int)
-    case lane(String)
+    case lane(Lane)
     case name(String)
     case launchArgs([String])
     case preference(LaunchPreference, String)
@@ -123,10 +123,9 @@ final class ProgramSettings: ObservableObject, Identifiable {
 
     var app: SharpApp { values.app }
     var tuning: GameTuning { values.tuning }
-    var lane: String { variant.engineLane(app.engine) }
-    var lanes: [(String, String)] { variant.appEngineOptions() }
+    var lane: Lane? { variant.lane(for: app.engine) }
     /// Windows programs take a frame rate limit on Mullion only.
-    var frameRateLimit: Int? { lane == "dxmt" ? values.frameRate : nil }
+    var frameRateLimit: Int? { lane == .mullion ? values.frameRate : nil }
 
     func preference(_ preference: LaunchPreference) -> String { app[keyPath: preference.field] }
 
@@ -255,7 +254,7 @@ final class ProgramSettings: ObservableObject, Identifiable {
         case .shared(let item, let on): values.config?[item] = on
         case .metalFX(let on): values.metalFX?.enabled = on
         case .frameRate(let fps): values.frameRate = fps
-        case .lane(let lane): values.app.engine = lane
+        case .lane(let lane): values.app.engine = lane.rawValue
         case .name(let name): values.app.name = name
         case .launchArgs(let args): values.app.userLaunchArgs = args
         case .preference(let preference, let value): values.app[keyPath: preference.field] = value
@@ -286,7 +285,7 @@ final class ProgramSettings: ObservableObject, Identifiable {
                 touchesLibrary = false
             case .lane(let lane):
                 try await client.setEngine(lane, for: id)
-                saved.app.engine = lane
+                saved.app.engine = lane.rawValue
                 confirmation = "Graphics backend updated"
             case .name(let name):
                 try await client.rename(id, to: name)
@@ -356,7 +355,7 @@ final class ProgramSettings: ObservableObject, Identifiable {
         }
     }
 
-    func clearCache(_ lane: String) async {
+    func clearCache(_ lane: Lane) async {
         await perform("Could not clear the cache", success: "Cache cleared") {
             try await client.clearCache(lane: lane, of: app)
             if let sizes = try? await client.cacheSizes(of: app) { cacheSizes = sizes }

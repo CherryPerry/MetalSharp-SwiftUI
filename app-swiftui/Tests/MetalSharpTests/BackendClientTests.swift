@@ -62,7 +62,7 @@ final class BackendClientTests: XCTestCase {
         let bottle = Bottle(id: "b", health: "ready", runtimeProfile: "", steamAppId: 7, gameInstallPath: "")
         _ = try await client.setupState()
         try await client.runD3DMetal(.play, bottle: bottle, app: program("a"))
-        try await client.clearCache(lane: "dxmt", of: program("a"))
+        try await client.clearCache(lane: .mullion, of: program("a"))
         try await client.forceKillProcesses()
         try await client.stop("a")
         XCTAssertEqual(backend.calls.map(\.timeout), [200, 600, 60, 15, 30])
@@ -96,7 +96,7 @@ final class BackendClientTests: XCTestCase {
         let app = program("a", ["install_dir": "relative"])
         let sizes = try await client.cacheSizes(of: app)
         XCTAssertEqual(sizes, ["dxmt": 12])
-        try await client.clearCache(lane: "dxmt", of: app)
+        try await client.clearCache(lane: .mullion, of: app)
         var cleared = backend.calls[1].body
         XCTAssertEqual(cleared.removeValue(forKey: "lane") as? String, "dxmt")
         XCTAssertEqual(cleared as NSDictionary, backend.calls[0].body as NSDictionary)

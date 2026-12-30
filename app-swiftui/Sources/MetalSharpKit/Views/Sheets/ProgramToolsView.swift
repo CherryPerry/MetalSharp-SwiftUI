@@ -32,8 +32,8 @@ private struct ProgramTools: View {
                 }
             }
             Picker("Graphics backend", selection: settings.laneBinding) {
-                ForEach(settings.lanes, id: \.0) { option in
-                    Text(option.1).tag(option.0)
+                ForEach(settings.variant.lanes) { lane in
+                    Text(lane.title).tag(Optional(lane))
                 }
             }
             LabeledContent("Bottle", value: model.bottle(for: app)?.badge ?? "Not installed")

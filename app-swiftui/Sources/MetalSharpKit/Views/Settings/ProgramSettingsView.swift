@@ -60,7 +60,7 @@ extension ProgramSettings {
         Binding(get: { value(self) }, set: { self.apply(change($0)) })
     }
 
-    var laneBinding: Binding<String> { binding({ $0.lane }, SettingsChange.lane) }
+    var laneBinding: Binding<Lane?> { Binding(get: { self.lane }, set: { if let lane = $0 { self.apply(.lane(lane)) } }) }
 }
 
 /// A text field that saves its draft on Return, when it loses focus, and when it goes away.
@@ -209,8 +209,8 @@ private struct ProgramSettingsForm: View {
             }
             .disabled(settings.values.config == nil)
             Picker(selection: settings.laneBinding) {
-                ForEach(settings.lanes, id: \.0) { option in
-                    Text(option.1).tag(option.0)
+                ForEach(variant.lanes) { lane in
+                    Text(lane.title).tag(Optional(lane))
                 }
             } label: {
                 SettingLabel(
@@ -272,7 +272,7 @@ private struct ProgramSettingsForm: View {
             if variant.crossArchitectureAvailable {
                 envSwitch(MullionSwitches.crossArchitecture)
             }
-            if variant.isFex && variant.linuxHostAvailableFlag {
+            if variant.linuxHostAvailable {
                 Toggle(isOn: settings.binding({ $0.tuning.eac }, SettingsChange.eac)) {
                     SettingLabel(
                         title: "EAC / Linux engine",
@@ -488,26 +488,30 @@ private struct ProgramSettingsForm: View {
 
     @ViewBuilder private var storage: some View {
         Section {
-            ForEach([
-                ("d3dmetal", "D3DMetal", "Shaders Apple's D3DMetal has converted for this game."),
-                ("dxmt", "Mullion", "Shaders and pipelines Mullion has built for this game."),
-                ("vkd3d", "VKD3D / DXVK", "What VKD3D-Proton, DXVK and MoltenVK keep for this game."),
-                ("wine_bare", "OpenGL", "Pipelines WineMetalGL has compiled for this game."),
-            ], id: \.0) { lane in
+            ForEach(Lane.allCases) { lane in
                 LabeledContent {
                     HStack {
-                        Text(settings.cacheSizes[lane.0].map { $0.formatted(.byteCount(style: .memory)) } ?? "—")
+                        Text(settings.cacheSizes[lane.rawValue].map { $0.formatted(.byteCount(style: .memory)) } ?? "—")
                             .foregroundStyle(.secondary)
-                        Button("Remove") { Task { await settings.clearCache(lane.0) } }.disabled(settings.busy)
+                        Button("Remove") { Task { await settings.clearCache(lane) } }.disabled(settings.busy)
                     }
                 } label: {
-                    SettingLabel(title: lane.1, description: SettingsCopy.text(lane.2))
+                    SettingLabel(title: lane.title, description: SettingsCopy.text(cacheDescription(lane)))
                 }
             }
         } header: {
             Text(tabDescription(.storage)).font(.subheadline).foregroundStyle(.secondary)
         } footer: {
             Text(SettingsCopy.text("The game makes its shaders again as it runs, so it can stutter or load slower the first time. Saves and settings stay."))
+        }
+    }
+
+    private func cacheDescription(_ lane: Lane) -> String {
+        switch lane {
+        case .d3dMetal: return "Shaders Apple's D3DMetal has converted for this game."
+        case .mullion: return "Shaders and pipelines Mullion has built for this game."
+        case .vkd3d: return "What VKD3D-Proton, DXVK and MoltenVK keep for this game."
+        case .openGL: return "Pipelines WineMetalGL has compiled for this game."
         }
     }
 

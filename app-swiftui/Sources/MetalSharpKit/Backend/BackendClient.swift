@@ -161,8 +161,8 @@ extension BackendClient {
         try await post("/sharp-library/rename", ["id": id, "name": name])
     }
 
-    func setEngine(_ engine: String, for id: String) async throws {
-        try await post("/sharp-library/set-engine", ["id": id, "engine": engine])
+    func setEngine(_ lane: Lane, for id: String) async throws {
+        try await post("/sharp-library/set-engine", ["id": id, "engine": lane.rawValue])
     }
 
     func setCover(_ file: URL, for id: String) async throws {
@@ -281,9 +281,9 @@ extension BackendClient {
         return lanes.compactMapValues { ($0 as? [String: Any]).map { JSON.int($0, "bytes") } }
     }
 
-    func clearCache(lane: String, of app: SharpApp) async throws {
+    func clearCache(lane: Lane, of app: SharpApp) async throws {
         var body = Self.cacheBody(app)
-        body["lane"] = lane
+        body["lane"] = lane.rawValue
         try await post("/cache/game-clear", body, timeout: 60)
     }
 

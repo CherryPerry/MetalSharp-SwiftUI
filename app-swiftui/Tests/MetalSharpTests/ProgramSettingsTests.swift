@@ -149,7 +149,7 @@ final class ProgramSettingsTests: XCTestCase {
     func testFrameRateLimitOnlyOnMullion() async {
         let settings = await open(program("a", ["engine": "vkd3d"]))
         XCTAssertNil(settings.frameRateLimit)
-        await change(settings, .lane("dxmt"))
+        await change(settings, .lane(.mullion))
         XCTAssertEqual(settings.frameRateLimit, 0)
     }
 
@@ -167,7 +167,7 @@ final class ProgramSettingsTests: XCTestCase {
     func testClearCacheFailureIsShown() async {
         backend.reject("POST /cache/game-clear")
         let settings = await open()
-        await settings.clearCache("dxmt")
+        await settings.clearCache(.mullion)
         XCTAssertEqual(settings.notice?.text, "Could not clear the cache")
     }
 }

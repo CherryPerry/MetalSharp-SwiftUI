@@ -11,12 +11,12 @@ struct ProgramDetailView: View {
                 .aspectRatio(2 / 3, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             Text(app.name).font(.title2)
-            Picker("Lane", selection: Binding(
-                get: { model.variant.engineLane(app.engine) },
-                set: { model.setEngine(app, engine: $0) }
+            Picker("Lane", selection: Binding<Lane?>(
+                get: { model.variant.lane(for: app.engine) },
+                set: { if let lane = $0 { model.setLane(app, to: lane) } }
             )) {
-                ForEach(model.variant.appEngineOptions(), id: \.0) { option in
-                    Text(option.1).tag(option.0)
+                ForEach(model.variant.lanes) { lane in
+                    Text(lane.title).tag(Optional(lane))
                 }
             }
             if model.running[app.id] != nil {
