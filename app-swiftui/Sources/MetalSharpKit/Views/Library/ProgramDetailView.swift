@@ -11,14 +11,7 @@ struct ProgramDetailView: View {
                 .aspectRatio(2 / 3, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             Text(app.name).font(.title2)
-            Picker("Lane", selection: Binding<Lane?>(
-                get: { model.variant.lane(for: app.engine) },
-                set: { if let lane = $0 { model.setLane(app, to: lane) } }
-            )) {
-                ForEach(model.variant.lanes) { lane in
-                    Text(lane.title).tag(Optional(lane))
-                }
-            }
+            LanePicker("Lane", variant: model.variant, engine: app.engine) { model.setLane(app, to: $0) }
             if model.running[app.id] != nil {
                 Button("Stop") { model.stop(app) }
             } else {

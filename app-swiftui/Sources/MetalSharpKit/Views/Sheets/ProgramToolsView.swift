@@ -31,11 +31,7 @@ private struct ProgramTools: View {
                     Button("Rename") { settings.saveName() }
                 }
             }
-            Picker("Graphics backend", selection: settings.laneBinding) {
-                ForEach(settings.variant.lanes) { lane in
-                    Text(lane.title).tag(Optional(lane))
-                }
-            }
+            LanePicker("Graphics backend", settings: settings)
             LabeledContent("Bottle", value: model.bottle(for: app)?.badge ?? "Not installed")
             coverSlider("Cover X", $settings.drafts.coverX)
             coverSlider("Cover Y", $settings.drafts.coverY)

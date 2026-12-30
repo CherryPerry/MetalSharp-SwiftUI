@@ -24,13 +24,8 @@ enum SettingsChange {
         .tuning { $0.env = item.turned($0.env, on: on) }
     }
 
-
-    static func d3dMetalCache(_ choice: String) -> SettingsChange {
-        .tuning { $0.env = MullionSwitches.withD3DMetalCache($0.env, choice: choice) }
-    }
-
-    static func metalReflex(_ choice: String) -> SettingsChange {
-        .tuning { $0.env = MullionSwitches.withMetalReflex($0.env, choice: choice) }
+    static func envChoice(_ choice: some EnvChoice) -> SettingsChange {
+        .tuning { $0.env = choice.applied(to: $0.env) }
     }
 }
 

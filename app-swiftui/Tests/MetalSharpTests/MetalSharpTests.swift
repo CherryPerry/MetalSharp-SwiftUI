@@ -52,6 +52,15 @@ final class MetalSharpTests: XCTestCase {
         XCTAssertFalse(without.lanes.contains(.d3dMetal))
     }
 
+    func testEnvChoices() {
+        XCTAssertEqual(MetalReflex(env: ""), .game)
+        XCTAssertEqual(MetalReflex(env: "METALSHARP_REFLEX=2"), .boost)
+        XCTAssertEqual(MetalReflex(env: "METALSHARP_REFLEX=odd"), .game)
+        XCTAssertEqual(MetalReflex.game.applied(to: "A=1 METALSHARP_REFLEX=2"), "A=1")
+        XCTAssertEqual(D3DMetalCache.metal8GB.applied(to: "A=1"), "A=1 METALSHARP_PIPELINE_CACHE=hack")
+        XCTAssertEqual(D3DMetalCache(env: "METALSHARP_PIPELINE_CACHE=full"), .full)
+    }
+
     func testValidationHomeRejectsProductionPaths() {
         let user = URL(fileURLWithPath: "/Users/fixture")
         XCTAssertThrowsError(try HostConfig.validateHome(URL(fileURLWithPath: "/"), userHome: user))

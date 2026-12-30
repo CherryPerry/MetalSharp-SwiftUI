@@ -64,7 +64,15 @@ extension ProgramSettings {
         binding({ $0.tuning[keyPath: field] }, { .set(field, $0) })
     }
 
-    var laneBinding: Binding<Lane?> { Binding(get: { self.lane }, set: { if let lane = $0 { self.apply(.lane(lane)) } }) }
+    func binding<C: EnvChoice>(_ choice: C.Type) -> Binding<C> {
+        binding({ C(env: $0.tuning.env) }, { .envChoice($0) })
+    }
+}
+
+extension LanePicker where Label == Text {
+    init(_ title: String, settings: ProgramSettings) {
+        self.init(title, variant: settings.variant, engine: settings.app.engine) { settings.apply(.lane($0)) }
+    }
 }
 
 /// A text field that saves its draft on Return, when it loses focus, and when it goes away.
@@ -213,11 +221,7 @@ private struct ProgramSettingsForm: View {
                 )
             }
             .disabled(settings.values.config == nil)
-            Picker(selection: settings.laneBinding) {
-                ForEach(variant.lanes) { lane in
-                    Text(lane.title).tag(Optional(lane))
-                }
-            } label: {
+            LanePicker(variant: variant, engine: settings.app.engine, select: { settings.apply(.lane($0)) }) {
                 SettingLabel(
                     title: "Renderer",
                     description: SettingsCopy.text("Synchronization, upscaling, the drivers the game's graphics run on, and Mullion's switches.")
@@ -244,12 +248,9 @@ private struct ProgramSettingsForm: View {
             }
             envSwitch(MullionSwitches.rtxRemix)
             if variant.d3dMetalCacheAvailable {
-                Picker(selection: settings.binding({ MullionSwitches.d3dMetalCache($0.tuning.env) }, SettingsChange.d3dMetalCache)) {
-                    ForEach(MullionSwitches.d3dMetalCacheChoices, id: \.1) { choice in
-                        Text(choice.0).tag(choice.1)
-                    }
-                    if variant.d3dMetalCacheNativeAvailable {
-                        Text("Full").tag("full")
+                Picker(selection: settings.binding(D3DMetalCache.self)) {
+                    ForEach(D3DMetalCache.allCases.filter { $0 != .full || variant.d3dMetalCacheNativeAvailable }, id: \.self) {
+                        Text($0.title).tag($0)
                     }
                 } label: {
                     SettingLabel(
@@ -263,9 +264,9 @@ private struct ProgramSettingsForm: View {
                 }
             }
             if variant.metalReflexAvailable {
-                Picker(selection: settings.binding({ MullionSwitches.metalReflex($0.tuning.env) }, SettingsChange.metalReflex)) {
-                    ForEach(MullionSwitches.metalReflexChoices, id: \.1) { choice in
-                        Text(choice.0).tag(choice.1)
+                Picker(selection: settings.binding(MetalReflex.self)) {
+                    ForEach(MetalReflex.allCases, id: \.self) {
+                        Text($0.title).tag($0)
                     }
                 } label: {
                     SettingLabel(

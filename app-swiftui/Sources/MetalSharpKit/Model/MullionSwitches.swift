@@ -81,44 +81,60 @@ enum MullionSwitches {
         value: "1",
         defaultOn: false
     )
+}
 
-    static let d3dMetalCacheChoices: [(String, String)] = [
-        ("Off", "0"),
-        ("Pipelines", "1"),
-        ("Metal 8 GB", "hack"),
-    ]
+/// A choice kept in one environment variable. The fallback choice leaves the variable unset.
+protocol EnvChoice: RawRepresentable<String>, CaseIterable, Hashable {
+    static var variable: String { get }
+    static var fallback: Self { get }
+    var title: String { get }
+}
 
-    static func d3dMetalCache(_ text: String) -> String {
-        switch EnvText.value(of: text, name: "METALSHARP_PIPELINE_CACHE") {
-        case "1": return "1"
-        case "hack": return "hack"
-        case "full": return "full"
-        default: return "0"
+extension EnvChoice {
+    init(env: String) {
+        self = EnvText.value(of: env, name: Self.variable).flatMap(Self.init(rawValue:)) ?? Self.fallback
+    }
+
+    func applied(to env: String) -> String {
+        EnvText.withVariable(env, name: Self.variable, value: self == Self.fallback ? nil : rawValue)
+    }
+}
+
+enum D3DMetalCache: String, EnvChoice {
+    case off = "0"
+    case pipelines = "1"
+    case metal8GB = "hack"
+    case full
+
+    static let variable = "METALSHARP_PIPELINE_CACHE"
+    static let fallback = Self.off
+
+    var title: String {
+        switch self {
+        case .off: return "Off"
+        case .pipelines: return "Pipelines"
+        case .metal8GB: return "Metal 8 GB"
+        case .full: return "Full"
         }
     }
+}
 
-    static func withD3DMetalCache(_ text: String, choice: String) -> String {
-        EnvText.withVariable(text, name: "METALSHARP_PIPELINE_CACHE", value: choice == "0" ? nil : choice)
-    }
+enum MetalReflex: String, EnvChoice {
+    case game
+    case on = "1"
+    case boost = "2"
+    case off
 
-    static let metalReflexChoices: [(String, String)] = [
-        ("Game", "game"),
-        ("On", "1"),
-        ("Boost", "2"),
-        ("Off", "off"),
-    ]
+    static let variable = "METALSHARP_REFLEX"
+    static let fallback = Self.game
 
-    static func metalReflex(_ text: String) -> String {
-        switch EnvText.value(of: text, name: "METALSHARP_REFLEX") {
-        case "1": return "1"
-        case "2": return "2"
-        case "off": return "off"
-        default: return "game"
+    var title: String {
+        switch self {
+        case .game: return "Game"
+        case .on: return "On"
+        case .boost: return "Boost"
+        case .off: return "Off"
         }
-    }
-
-    static func withMetalReflex(_ text: String, choice: String) -> String {
-        EnvText.withVariable(text, name: "METALSHARP_REFLEX", value: choice == "game" ? nil : choice)
     }
 }
 
