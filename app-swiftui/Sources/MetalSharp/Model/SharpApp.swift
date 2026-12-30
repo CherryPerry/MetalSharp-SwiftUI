@@ -14,8 +14,24 @@ struct SharpApp: Identifiable, Hashable {
     var windowMode: String
     var gameResolution: String
     var controllerInput: String
+    /// Time played, in seconds, as the backend records it when a run ends.
+    var playtimeSeconds: Int
 
     var installerLike: Bool { SharpApp.installerLike(exePath) }
+
+    /// "Played 2h 5m" for this program's total play time; nil before a minute is played.
+    var playtimeLabel: String? { SharpApp.playtimeLabel(seconds: playtimeSeconds) }
+
+    /// Matches GPUI `library_model::playtime_label` after `playtime_seconds / 60`.
+    static func playtimeLabel(seconds: Int) -> String? {
+        let minutes = max(0, seconds) / 60
+        switch (minutes / 60, minutes % 60) {
+        case (0, 0): return nil
+        case (0, let m): return "Played \(m)m"
+        case (let h, 0): return "Played \(h)h"
+        case (let h, let m): return "Played \(h)h \(m)m"
+        }
+    }
 
     static func installerLike(_ exe: String) -> Bool {
         let base = exe.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init)?.lowercased() ?? exe.lowercased()
@@ -41,7 +57,8 @@ struct SharpApp: Identifiable, Hashable {
             bottleId: JSON.string(value, "bottle_id"),
             windowMode: JSON.string(value, "window_mode"),
             gameResolution: JSON.string(value, "game_resolution"),
-            controllerInput: JSON.string(value, "controller_input")
+            controllerInput: JSON.string(value, "controller_input"),
+            playtimeSeconds: max(0, JSON.int(value, "playtime_seconds"))
         )
     }
 

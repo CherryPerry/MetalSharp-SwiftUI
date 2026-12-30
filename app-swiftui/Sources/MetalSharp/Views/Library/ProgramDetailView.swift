@@ -18,6 +18,11 @@ struct ProgramDetailView: View {
                 Button("Play") { model.play(app) }
                     .keyboardShortcut(.defaultAction)
             }
+            if let playtime = app.playtimeLabel {
+                Text(playtime)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Button("Settings") {
                 model.openSettings(for: app)
                 openWindow(id: "program-settings")
