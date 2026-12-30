@@ -2,11 +2,21 @@ import XCTest
 @testable import MetalSharpKit
 
 final class MetalSharpTests: XCTestCase {
-    func testUnwrapPrefersData() {
-        let wrapped: [String: Any] = ["ok": true, "data": ["apps": []]]
-        let unwrapped = JSON.unwrap(wrapped)
+    func testDecodeUnwrapsData() throws {
+        let response = BackendResponse(status: 200, body: Data(#"{"ok":true,"data":{"apps":[]}}"#.utf8))
+        let unwrapped = try BackendClient.decode(response)
         XCTAssertNotNil(unwrapped["apps"])
         XCTAssertNil(unwrapped["data"])
+    }
+
+    func testJSONNumbers() {
+        let value = JSON.object(from: Data(#"{"int":7,"real":2.5,"text":"7"}"#.utf8))
+        XCTAssertEqual(JSON.int(value, "int"), 7)
+        XCTAssertEqual(JSON.int(value, "real"), 2)
+        XCTAssertEqual(JSON.int(value, "text"), 0)
+        XCTAssertEqual(JSON.double(value, "int"), 7)
+        XCTAssertEqual(JSON.double(value, "real"), 2.5)
+        XCTAssertNil(JSON.double(value, "text"))
     }
 
     func testHTTPParseReadsStatusAndBody() throws {

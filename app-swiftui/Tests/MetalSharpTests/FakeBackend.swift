@@ -78,7 +78,7 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
         if let response = locked({ raw[call.route] }) { return response }
         let handler = locked { handlers[call.route] }
         let reply = try handler?(call) ?? ["ok": true]
-        return BackendResponse(status: 200, body: JSON.data(from: reply))
+        return BackendResponse(status: 200, body: try JSONSerialization.data(withJSONObject: reply))
     }
 
     /// Keeps tuning in memory and answers saves with the whole of it, as the backend does.

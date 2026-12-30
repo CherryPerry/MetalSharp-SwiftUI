@@ -5,25 +5,9 @@ enum JSON {
         (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     }
 
-    static func data(from object: Any) -> Data {
-        (try? JSONSerialization.data(withJSONObject: object, options: [])) ?? Data("{}".utf8)
-    }
-
-    /// Electron `api()` result unwrapping: `res.data ?? res`.
-    static func unwrap(_ value: [String: Any]) -> [String: Any] {
-        if let data = value["data"] as? [String: Any] {
-            return data
-        }
-        return value
-    }
-
-    static func isOK(_ value: [String: Any]) -> Bool {
-        value["ok"] as? Bool == true
-    }
-
-    static func errorText(_ value: [String: Any]?) -> String? {
-        guard let error = value?["error"] as? String, !error.isEmpty else { return nil }
-        return error
+    /// The object in a JSON file, or an empty one when the file is missing or unreadable.
+    static func object(contentsOf file: URL) -> [String: Any] {
+        object(from: (try? Data(contentsOf: file)) ?? Data())
     }
 
     static func string(_ value: [String: Any], _ key: String) -> String {
@@ -35,17 +19,11 @@ enum JSON {
     }
 
     static func int(_ value: [String: Any], _ key: String) -> Int {
-        if let n = value[key] as? Int { return n }
-        if let n = value[key] as? Double { return Int(n) }
-        if let n = value[key] as? NSNumber { return n.intValue }
-        return 0
+        (value[key] as? NSNumber)?.intValue ?? 0
     }
 
     static func double(_ value: [String: Any], _ key: String) -> Double? {
-        if let n = value[key] as? Double { return n }
-        if let n = value[key] as? Int { return Double(n) }
-        if let n = value[key] as? NSNumber { return n.doubleValue }
-        return nil
+        (value[key] as? NSNumber)?.doubleValue
     }
 
     static func array(_ value: [String: Any], _ key: String) -> [[String: Any]] {

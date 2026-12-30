@@ -50,10 +50,10 @@ enum DataLocationLookup {
         case .disconnected: break
         default: return false
         }
-        guard let id = recordedId(home: home) else { return false }
+        guard let id = readId(in: recordPath(home: home)) else { return false }
         for drive in drives() {
             let folder = drive.appendingPathComponent(driveFolder)
-            if readMarker(folder) == id {
+            if readId(in: folder.appendingPathComponent(marker)) == id {
                 return link(home: home, folder: folder) && writeRecord(home: home, folder: folder, id: id)
             }
         }
@@ -61,11 +61,7 @@ enum DataLocationLookup {
     }
 
     static func isFirstLaunch(home: URL) -> Bool {
-        let setup = home.appendingPathComponent("setup.json")
-        guard let data = try? Data(contentsOf: setup),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return true }
-        return json["completed"] as? Bool != true
+        !JSON.bool(JSON.object(contentsOf: home.appendingPathComponent("setup.json")), "completed")
     }
 
     static func driveName(of folder: URL) -> String {
@@ -85,18 +81,8 @@ enum DataLocationLookup {
             .appendingPathComponent("Library/Application Support/MetalSharp/data-location.json")
     }
 
-    private static func recordedId(home: URL) -> String? {
-        guard let data = try? Data(contentsOf: recordPath(home: home)),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return nil }
-        return json["id"] as? String
-    }
-
-    private static func readMarker(_ folder: URL) -> String? {
-        guard let data = try? Data(contentsOf: folder.appendingPathComponent(marker)),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return nil }
-        return json["id"] as? String
+    private static func readId(in file: URL) -> String? {
+        JSON.object(contentsOf: file)["id"] as? String
     }
 
     private static func writeRecord(home: URL, folder: URL, id: String) -> Bool {

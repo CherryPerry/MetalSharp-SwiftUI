@@ -8,7 +8,8 @@ enum HomeRuntime {
         if let recorded = readToken(home.appendingPathComponent("config/active-runtime")) {
             return recorded
         }
-        if let recorded = setupVariant(home) {
+        let setup = JSON.object(contentsOf: home.appendingPathComponent("setup.json"))
+        if let recorded = normalize(JSON.string(setup, "runtime_variant")) {
             return recorded
         }
         let fexApp = exists(home.appendingPathComponent("runtime/MetalSharp-Wine.app"))
@@ -20,14 +21,6 @@ enum HomeRuntime {
             return "regular"
         }
         return "regular"
-    }
-
-    private static func setupVariant(_ home: URL) -> String? {
-        let setup = home.appendingPathComponent("setup.json")
-        guard let data = try? Data(contentsOf: setup),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return nil }
-        return normalize(json["runtime_variant"] as? String)
     }
 
     private static func readToken(_ url: URL) -> String? {

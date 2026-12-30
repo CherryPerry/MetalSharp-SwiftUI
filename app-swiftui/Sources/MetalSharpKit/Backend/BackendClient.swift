@@ -66,7 +66,7 @@ struct BackendClient: Sendable {
 
     @discardableResult
     fileprivate func post(_ path: String, _ body: [String: Any] = [:], timeout: TimeInterval = defaultTimeout) async throws -> [String: Any] {
-        try Self.decode(await perform("POST", path, body: JSON.data(from: body), timeout: timeout))
+        try Self.decode(await perform("POST", path, body: try JSONSerialization.data(withJSONObject: body), timeout: timeout))
     }
 
     fileprivate func bytes(_ path: String) async -> Data? {
@@ -94,16 +94,17 @@ struct BackendClient: Sendable {
 
     static func decode(_ response: BackendResponse) throws -> [String: Any] {
         let value = JSON.object(from: response.body)
+        let error = JSON.string(value, "error")
         if value["ok"] as? Bool == false {
-            throw BackendError.rejected(JSON.errorText(value))
+            throw BackendError.rejected(error.isEmpty ? nil : error)
         }
         guard (200..<300).contains(response.status) else {
-            throw BackendError.http(response.status, JSON.errorText(value) ?? "")
+            throw BackendError.http(response.status, error)
         }
-        guard JSON.isOK(value) || value["data"] is [String: Any] else {
-            throw BackendError.malformedReply
-        }
-        return JSON.unwrap(value)
+        // Wrapped replies carry their payload under `data`.
+        if let data = value["data"] as? [String: Any] { return data }
+        guard JSON.bool(value, "ok") else { throw BackendError.malformedReply }
+        return value
     }
 }
 
