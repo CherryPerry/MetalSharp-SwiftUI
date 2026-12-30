@@ -285,7 +285,7 @@ private struct ProgramSettingsForm: View {
             envSwitch(MullionSwitches.rtxRemix)
             if variant.d3dMetalCacheAvailable {
                 Picker(selection: settings.binding(D3DMetalCache.self)) {
-                    ForEach(D3DMetalCache.allCases.filter { $0 != .full || variant.d3dMetalCacheNativeAvailable }, id: \.self) {
+                    ForEach(D3DMetalCache.choices(for: variant, current: D3DMetalCache(env: settings.tuning.env)), id: \.self) {
                         Text($0.title).tag($0)
                     }
                 } label: {

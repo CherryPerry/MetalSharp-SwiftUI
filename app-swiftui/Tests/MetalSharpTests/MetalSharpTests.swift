@@ -61,6 +61,17 @@ final class MetalSharpTests: XCTestCase {
         XCTAssertEqual(D3DMetalCache(env: "METALSHARP_PIPELINE_CACHE=full"), .full)
     }
 
+    func testD3DMetalCacheChoices() {
+        let plain = Variant(status: ["d3dmetal_cache_available": true])
+        let native = Variant(status: ["d3dmetal_cache_available": true, "d3dmetal_cache_native_available": true])
+        XCTAssertEqual(D3DMetalCache.choices(for: plain, current: .off), [.off, .pipelines])
+        XCTAssertEqual(D3DMetalCache.choices(for: native, current: .metal8GB), [.off, .pipelines, .metal8GB])
+        XCTAssertEqual(D3DMetalCache.choices(for: plain, current: .metal8GB), [.off, .pipelines, .metal8GB])
+        let saved = D3DMetalCache(env: "METALSHARP_PIPELINE_CACHE=full")
+        XCTAssertEqual(D3DMetalCache.choices(for: plain, current: saved), [.off, .pipelines, .full])
+        XCTAssertEqual(D3DMetalCache.choices(for: native, current: saved), [.off, .pipelines, .metal8GB, .full])
+    }
+
     func testValidationHomeRejectsProductionPaths() {
         let user = URL(fileURLWithPath: "/Users/fixture")
         XCTAssertThrowsError(try HostConfig.validateHome(URL(fileURLWithPath: "/"), userHome: user))

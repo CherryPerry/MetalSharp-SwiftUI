@@ -104,10 +104,19 @@ enum D3DMetalCache: String, EnvChoice {
     case off = "0"
     case pipelines = "1"
     case metal8GB = "hack"
+    /// Also keeps Metal 4's pipelines. Only set by hand in the environment.
     case full
 
     static let variable = "METALSHARP_PIPELINE_CACHE"
     static let fallback = Self.off
+
+    /// The choices this runtime offers, plus `current` when it is not one of them.
+    static func choices(for variant: Variant, current: Self) -> [Self] {
+        var choices: [Self] = [.off, .pipelines]
+        if variant.d3dMetalCacheNativeAvailable { choices.append(.metal8GB) }
+        if !choices.contains(current) { choices.append(current) }
+        return choices
+    }
 
     var title: String {
         switch self {
