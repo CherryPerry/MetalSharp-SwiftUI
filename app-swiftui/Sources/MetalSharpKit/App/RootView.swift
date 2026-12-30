@@ -9,32 +9,32 @@ struct RootView: View {
         Group {
             switch model.phase {
             case .starting:
-                GateScaffold {
-                    ProgressView("Starting MetalSharp…")
-                }
+                ProgressView("Starting MetalSharp…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .driveMissing(let drive):
-                GateScaffold {
-                    Text("Connect \(drive)").font(.title2)
+                ContentUnavailableView {
+                    Label("Connect \(drive)", systemImage: "externaldrive.badge.exclamationmark")
+                } description: {
                     Text("MetalSharp data is on that drive.")
-                        .foregroundStyle(.secondary)
+                } actions: {
                     Button("Try Again") { model.restartBackend() }
                         .keyboardShortcut(.defaultAction)
                 }
             case .setupRequired:
-                GateScaffold {
-                    Text("Finish setup in MetalSharp").font(.title2)
+                ContentUnavailableView {
+                    Label("Finish setup in MetalSharp", systemImage: "wrench.and.screwdriver")
+                } description: {
                     Text("This launcher uses the Wine runtime and library the main app installs.")
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    HStack {
-                        Button("Open MetalSharp") { HostActions.openMainApp() }
-                        Button("Try Again") { model.restartBackend() }
-                    }
+                } actions: {
+                    Button("Open MetalSharp") { HostActions.openMainApp() }
+                    Button("Try Again") { model.restartBackend() }
                 }
             case .backendError(let error):
-                GateScaffold {
-                    Text("MetalSharp backend unavailable").font(.title2)
-                    Text(error).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                ContentUnavailableView {
+                    Label("MetalSharp backend unavailable", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(error)
+                } actions: {
                     Button("Retry") { model.restartBackend() }
                         .keyboardShortcut(.defaultAction)
                 }
@@ -55,19 +55,6 @@ struct RootView: View {
         .sheet(isPresented: $model.adding) {
             AddProgramSheet()
         }
-    }
-}
-
-struct GateScaffold<Content: View>: View {
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Text("MetalSharp").font(.largeTitle)
-            content
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(32)
     }
 }
 

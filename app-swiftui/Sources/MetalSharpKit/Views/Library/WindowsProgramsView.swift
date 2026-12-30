@@ -6,13 +6,14 @@ struct WindowsProgramsView: View {
     var body: some View {
         HStack(spacing: 0) {
             if model.visibleApps.isEmpty {
-                VStack(spacing: 12) {
-                    Text("No Windows programs yet").font(.title2)
+                ContentUnavailableView {
+                    Label("No Windows programs yet", systemImage: "macwindow")
+                } description: {
                     Text("Add a .exe or .msi to this library.")
-                        .foregroundStyle(.secondary)
+                } actions: {
                     Button("Add Windows Program") { model.addProgram() }
                 }
-                .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minWidth: 360)
             } else {
                 ScrollView {
                     LazyVGrid(
