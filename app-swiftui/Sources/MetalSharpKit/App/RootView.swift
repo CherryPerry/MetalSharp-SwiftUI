@@ -1,9 +1,7 @@
-import AppKit
 import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Group {
@@ -41,9 +39,6 @@ struct RootView: View {
             case .ready:
                 LibrarySplitView()
             }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .metalSharpOpenLaunchDoctor)) { _ in
-            openWindow(id: "launch-doctor")
         }
         .overlay(alignment: .bottom) {
             if let banner = model.banner {

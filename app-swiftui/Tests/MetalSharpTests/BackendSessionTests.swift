@@ -112,14 +112,6 @@ final class BackendSessionTests: XCTestCase {
         XCTAssertNotEqual(session.phase, .ready)
     }
 
-    func testRetryWhileHandingBackToSetup() async {
-        let session = await boot(SessionFixture())
-        session.requireSetup()
-        XCTAssertEqual(session.phase, .setupRequired)
-        session.restart()
-        await eventually("ready") { session.phase == .ready }
-    }
-
     func testHostConfigReadsGivenEnvironment() throws {
         let config = try HostConfig.fromEnvironment(
             validation: true,

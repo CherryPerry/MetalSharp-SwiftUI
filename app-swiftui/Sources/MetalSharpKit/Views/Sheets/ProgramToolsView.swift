@@ -39,10 +39,6 @@ private struct ProgramTools: View {
             LabeledContent("Bottle", value: model.bottle(for: app)?.badge ?? "Not installed")
             coverSlider("Cover X", $settings.drafts.coverX)
             coverSlider("Cover Y", $settings.drafts.coverY)
-            Button("Launch Doctor") {
-                model.openDoctor(app)
-                openWindow(id: "launch-doctor")
-            }
             Button("Logs and crash reports") {
                 model.loadDiagnostics(app)
                 openWindow(id: "program-diagnostics")

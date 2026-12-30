@@ -201,12 +201,6 @@ extension BackendClient {
         try await post("/sharp-library/stop", ["id": id])
     }
 
-    func doctor(_ app: SharpApp) async throws -> DoctorReport {
-        let reply = try await post("/sharp-library/doctor", ["id": app.id, "engine": app.engine])
-        guard let report = reply["report"] as? [String: Any] else { throw BackendError.malformedReply }
-        return DoctorReport(report)
-    }
-
     func isD3DMetalReady(_ bottle: Bottle) async throws -> Bool {
         let reply = try await post("/d3dmetal/bottles/status", ["appid": bottle.steamAppId, "bottleId": bottle.id])
         return JSON.bool(reply["state"] as? [String: Any] ?? [:], "play_ready")

@@ -50,12 +50,6 @@ struct MetalSharpApp: App {
         }
         .defaultSize(width: 460, height: 620)
 
-        Window("Launch Doctor", id: "launch-doctor") {
-            LaunchDoctorView()
-                .environmentObject(model)
-        }
-        .defaultSize(width: 480, height: 420)
-
         Window("Logs and crash reports", id: "program-diagnostics") {
             DiagnosticsView()
                 .environmentObject(model)

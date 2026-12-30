@@ -85,17 +85,6 @@ final class BackendSession: ObservableObject {
         begin(stopping: release())
     }
 
-    /// Hands the user back to the main app, with this backend stopped.
-    func requireSetup() {
-        guard startup == nil, !hasQuit else { return }
-        let old = release()
-        phase = .setupRequired
-        startup = Task {
-            await Self.stop(old)
-            startup = nil
-        }
-    }
-
     func quit() {
         hasQuit = true
         pending?.cancel()

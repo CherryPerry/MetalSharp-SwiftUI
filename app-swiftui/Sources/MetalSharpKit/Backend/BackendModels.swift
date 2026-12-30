@@ -49,24 +49,6 @@ enum D3DMetalAction: String {
     }
 }
 
-struct DoctorReport: Equatable {
-    struct Check: Equatable {
-        var id: String
-        var title: String
-        var detail: String
-    }
-
-    var summary: String
-    var checks: [Check]
-
-    init(_ value: [String: Any]) {
-        summary = JSON.string(value, "summary")
-        checks = JSON.array(value, "checks").map {
-            Check(id: JSON.string($0, "id"), title: JSON.string($0, "title"), detail: JSON.string($0, "detail"))
-        }
-    }
-}
-
 /// A program's own choice over the shared one. An empty value keeps the shared choice.
 enum LaunchPreference: String, CaseIterable {
     case windowMode, gameResolution, controllerInput

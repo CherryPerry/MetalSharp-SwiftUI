@@ -53,10 +53,10 @@ final class AppModelTests: XCTestCase {
         await eventually("launch") { self.model.running["a"] == 12 }
 
         backend.reject("POST /sharp-library/launch", "executable not found")
-        backend.reply("POST /sharp-library/doctor", ["report": ["id": "b", "ready": true]])
         model.play(model.apps[1])
-        await eventually("doctor") { self.model.doctorReport != nil }
+        await eventually("error") { self.model.errorBanner != nil }
         XCTAssertEqual(model.errorBanner, "executable not found")
+        XCTAssertNil(model.banner)
     }
 
     func testFailedForceQuitIsShown() async {

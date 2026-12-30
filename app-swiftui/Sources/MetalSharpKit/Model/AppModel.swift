@@ -1,11 +1,6 @@
 import AppKit
 import Combine
 import Foundation
-import SwiftUI
-
-extension Notification.Name {
-    static let metalSharpOpenLaunchDoctor = Notification.Name("MetalSharpOpenLaunchDoctor")
-}
 
 enum GameSettingsTab: String, CaseIterable, Identifiable {
     case graphics = "Graphics"
@@ -41,8 +36,6 @@ final class AppModel: ObservableObject {
     @Published var errorBanner: String?
     @Published var adding = false
     @Published private(set) var addingName = ""
-    @Published private(set) var doctorReport: DoctorReport?
-    @Published private(set) var doctorApp: SharpApp?
     @Published private(set) var diagnosticLines: [String] = []
     @Published private(set) var settings: ProgramSettings?
     @Published private(set) var liveLines: [String] = []
@@ -196,6 +189,7 @@ final class AppModel: ObservableObject {
             Task {
                 do {
                     guard try await client.isD3DMetalReady(bottle) else {
+                        banner = nil
                         errorBanner = backend.variant.isFex
                             ? "GPTK (Rosetta) bottle is not ready; install Rosetta, seed VC runtime DLLs and seed prefix first"
                             : "D3DMetal bottle is not ready; seed VC runtime DLLs and seed prefix first"
@@ -205,6 +199,7 @@ final class AppModel: ObservableObject {
                     banner = "Launched \(app.name)"
                     await refreshRunning()
                 } catch {
+                    banner = nil
                     errorBanner = error.message(or: "Failed to launch \(app.name)")
                 }
             }
@@ -219,8 +214,8 @@ final class AppModel: ObservableObject {
                     banner = "Installing Microsoft Edge WebView2 for \(app.name). This happens once and takes about a minute."
                 }
             } catch {
+                banner = nil
                 errorBanner = error.message(or: "Failed to launch \(app.name)")
-                openDoctor(app)
             }
         }
     }
@@ -262,21 +257,7 @@ final class AppModel: ObservableObject {
         HostActions.openFolder(home.appending(path: "bottles/\(id)"))
     }
 
-    // MARK: Doctor
-
-    func openDoctor(_ app: SharpApp) {
-        doctorReport = nil
-        doctorApp = app
-        NotificationCenter.default.post(name: .metalSharpOpenLaunchDoctor, object: nil)
-        guard let client else { return }
-        Task {
-            do {
-                doctorReport = try await client.doctor(app)
-            } catch {
-                errorBanner = error.message(or: "Launch Doctor failed")
-            }
-        }
-    }
+    // MARK: Diagnostics
 
     func loadDiagnostics(_ app: SharpApp) {
         guard let client else { return }
@@ -297,23 +278,6 @@ final class AppModel: ObservableObject {
             }
             diagnosticLines = lines
         }
-    }
-
-    func doctorAction(_ check: DoctorReport.Check, app: SharpApp) {
-        if check.id == "runtime_assets" || check.id == "dll_sources" {
-            session.requireSetup()
-        } else if check.id == "exe_route" {
-            setEngine(app, engine: app.engine == "auto" ? "wine_bare" : "auto")
-        } else {
-            page = .logs
-        }
-    }
-
-    func doctorActionLabel(_ check: DoctorReport.Check, app: SharpApp) -> String {
-        if check.id == "runtime_assets" || check.id == "dll_sources" { return "Finish setup in MetalSharp" }
-        if check.id == "exe_route" { return app.engine == "auto" ? "Switch to Wine" : "Switch to Auto" }
-        if check.detail.lowercased().contains("steam") { return "Restart Steam" }
-        return "Open Logs"
     }
 
     // MARK: Program settings

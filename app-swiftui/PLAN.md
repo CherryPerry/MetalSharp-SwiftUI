@@ -50,7 +50,7 @@ Build and run notes live in `app-swiftui/README.md`. Agent rules for this launch
 - Light launcher: the main MetalSharp app still does first-run setup, runtime install, Wine install, and updates. SwiftUI does not bundle Wine, does not run the setup wizard, and does not download or install updates.
 - No Sparkle: the SwiftUI app does not link Sparkle.framework, does not ship `MSSparkleBridge`, and does not read a Sparkle appcast. Updates stay in the main MetalSharp app.
 - SwiftUI can still add a Windows program (`.exe` / `.msi`) to a library the main app has already set up.
-- Keep Windows Programs library tools: program settings, Launch Doctor, covers, bottle folder, Choose EXE, logs.
+- Keep Windows Programs library tools: program settings, covers, bottle folder, Choose EXE, logs.
 
 Out of this pass: Steam and other store pages, steamcmd, GOG login, Game Jolt browser, MetalVR, streaming, Discord, gamepad overlay, FEX welcome, runtime switch/download, setup wizard, runtime install, Wine bundling, Sparkle, DMG updates, post-update migration UI.
 
@@ -154,7 +154,7 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 ### Add, play, stop, remove
 
 - Add: [`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs) `install_exe` (427-472). Picker extensions `exe`, `msi`. `POST /sharp-library/install` `{"srcPath":"..."}`. Success is `app`, or `installing: true` plus `message`. If the returned exe is `installer_like`, GPUI launches it immediately (447-450).
-- Play: `launch_app` (475-541). First try `launch_app_d3dmetal` in [`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs) (287-311). Otherwise `POST /sharp-library/launch` `{"id","engine"}`. Success has `pid`. Optional `warnings[]` and `installing_webview2`.
+- Play: `launch_app` (475-541). First try `launch_app_d3dmetal` in [`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs) (287-311). Otherwise `POST /sharp-library/launch` `{"id","engine"}`. Success has `pid`. Optional `warnings[]` and `installing_webview2`. A failure shows its error in the banner.
 - D3DMetal bottle path: `GET /bottles` → `bottles[]` with `id`, `health`, `runtime_profile`, `steam_app_id`, `game_install_path` ([`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs) 31-38, 136-154). Status `POST /d3dmetal/bottles/status` `{"appid","bottleId"}` (192-207). Actions: `play_d3dmetal`, `seed_prefix`, `repair_gptk_payload` map to `/d3dmetal/bottles/play`, `/seed-prefix`, `/repair-gptk-payload` (72-78). On FEX with native D3DMetal, skip this branch (289-292).
 - Stop: `POST /sharp-library/stop` `{"id"}` (543-566).
 - Remove: `POST /sharp-library/uninstall` `{"id"}` (613-631).
@@ -168,7 +168,7 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 - Choose EXE: `POST /sharp-library/save-executable` `{"id","executablePath"}` ([`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) 229-233).
 - Launch args: read from `user_launch_args` and written only with `POST /sharp-library/set-launch-args` `{"id","args"}` ([`app-gpui/src/sharp_deck.rs`](app-gpui/src/sharp_deck.rs) 360-361). Quotes keep spaces in an argument ([`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) `parse_launch_args`, `format_launch_args`).
 - Preferences: `POST /sharp-library/set-preferences` `{"id", request_key: value}` ([`app-gpui/src/sharp_deck.rs`](app-gpui/src/sharp_deck.rs) 401-402). Keys: `windowMode` (`default`, `windowed`, `fullscreen`), `gameResolution`, `controllerInput` (`off`, `x`, `d`). `null` follows the shared choice.
-- Doctor: `POST /sharp-library/doctor` `{"id","engine"}` → `report` ([`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs) 474-510). Action labels (41-56). `runtime_assets` / `dll_sources` mean Setup required in SwiftUI, not `POST /setup/install-all`.
+- No Launch Doctor: `POST /sharp-library/doctor` in `sharp.c` returns only `{id, ready}`.
 - Per-app logs: same file `load_recent_diagnostics` (514-533) filters `GET /logs` and `GET /logs/crash-reports` by name, exe, install dir.
 - Bottle folder: resolve `bottle_id` against `GET /bottles`, then open `<home>/bottles/<id>` with `/usr/bin/open`.
 
@@ -333,14 +333,13 @@ Implement from: `sharp_live::install_exe`. This adds a program to an already set
 
 ### Flow: program tools
 
-Implement from: `sharp_tools.rs` rename/cover/doctor/bottles, `sharp_live::set_app_cover`, `library_model` save-executable.
+Implement from: `sharp_tools.rs` rename/cover/bottles, `sharp_live::set_app_cover`, `library_model` save-executable.
 
 Opened from the Program Settings window, on the same `ProgramSettings`, matching [`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs):
 
 - Rename: `POST /sharp-library/rename`
 - Cover: `POST /sharp-library/set-cover`, framing `POST /sharp-library/set-cover-position` when the drag ends
 - Lane: `POST /sharp-library/set-engine`
-- Launch Doctor: `POST /sharp-library/doctor`. If a check asks to install the runtime, show Setup required instead of calling `POST /setup/install-all`
 - Logs and crash reports for that program
 - Open bottle folder
 - Choose EXE: `POST /sharp-library/save-executable`
@@ -354,7 +353,6 @@ Opened from the Program Settings window, on the same `ProgramSettings`, matching
 │  Graphics backend   [ Mullion (DXMT) ▾] │
 │  Bottle             Ready               │
 │                                         │
-│  [ Launch Doctor ]                      │
 │  [ Logs and crash reports ]             │
 │  [ Open Bottle Folder ]                 │
 │  [ Choose EXE… ]                        │
