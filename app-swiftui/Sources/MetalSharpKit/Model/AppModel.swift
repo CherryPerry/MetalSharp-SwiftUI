@@ -161,17 +161,11 @@ final class AppModel: ObservableObject {
         adding = true
         addingName = url.lastPathComponent
         do {
-            let outcome = try await client.install(url)
+            let app = try await client.install(url)
             adding = false
-            switch outcome {
-            case .added(let app):
-                banner = "Added \(app.name)"
-                Task { await refreshLibrary() }
-                if app.installerLike { play(app) }
-            case .installing(let message):
-                banner = message.isEmpty ? "Installer started. Finish setup, then refresh Windows Programs." : message
-                Task { await refreshLibrary() }
-            }
+            banner = "Added \(app.name)"
+            Task { await refreshLibrary() }
+            if app.installerLike { play(app) }
         } catch {
             adding = false
             errorBanner = error.message(or: "Failed to install")

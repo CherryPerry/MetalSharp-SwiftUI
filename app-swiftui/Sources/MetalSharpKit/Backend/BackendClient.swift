@@ -146,11 +146,10 @@ extension BackendClient {
         await bytes("/sharp-library/cover?id=\(JSON.queryEscape(id))")
     }
 
-    func install(_ file: URL) async throws -> InstallOutcome {
+    func install(_ file: URL) async throws -> SharpApp {
         let reply = try await post("/sharp-library/install", ["srcPath": file.path])
-        if let app = (reply["app"] as? [String: Any]).flatMap(SharpApp.from) { return .added(app) }
-        if JSON.bool(reply, "installing") { return .installing(message: JSON.string(reply, "message")) }
-        throw BackendError.malformedReply
+        guard let app = (reply["app"] as? [String: Any]).flatMap(SharpApp.from) else { throw BackendError.malformedReply }
+        return app
     }
 
     func uninstall(_ id: String) async throws {

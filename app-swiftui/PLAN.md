@@ -153,7 +153,7 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 
 ### Add, play, stop, remove
 
-- Add: [`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs) `install_exe` (427-472). Picker extensions `exe`, `msi`. `POST /sharp-library/install` `{"srcPath":"..."}`. Success is `app`, or `installing: true` plus `message`. If the returned exe is `installer_like`, GPUI launches it immediately (447-450).
+- Add: [`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs) `install_exe` (427-472). Picker extensions `exe`, `msi`. `POST /sharp-library/install` `{"srcPath":"..."}`. Success is `app`. If the returned exe is `installer_like`, GPUI launches it immediately (447-450).
 - Play: `launch_app` (475-541). First try `launch_app_d3dmetal` in [`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs) (287-311). Otherwise `POST /sharp-library/launch` `{"id","engine"}`. Success has `pid`. Optional `warnings[]` and `installing_webview2`. A failure shows its error in the banner.
 - D3DMetal bottle path: `GET /bottles` → `bottles[]` with `id`, `health`, `runtime_profile`, `steam_app_id`, `game_install_path` ([`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs) 31-38, 136-154). Status `POST /d3dmetal/bottles/status` `{"appid","bottleId"}` (192-207). Actions: `play_d3dmetal`, `seed_prefix`, `repair_gptk_payload` map to `/d3dmetal/bottles/play`, `/seed-prefix`, `/repair-gptk-payload` (72-78). On FEX with native D3DMetal, skip this branch (289-292).
 - Stop: `POST /sharp-library/stop` `{"id"}` (543-566).

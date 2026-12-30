@@ -68,16 +68,16 @@ final class BackendClientTests: XCTestCase {
         XCTAssertEqual(backend.calls.map(\.timeout), [200, 600, 60, 15, 30])
     }
 
-    func testInstallOutcomes() async throws {
+    func testInstall() async throws {
         let file = URL(fileURLWithPath: "/tmp/a.exe")
         backend.reply("POST /sharp-library/install", ["app": programJSON("a")])
         let added = try await client.install(file)
-        XCTAssertEqual(added, .added(program("a")))
+        XCTAssertEqual(added, program("a"))
         XCTAssertEqual(backend.calls[0].body["srcPath"] as? String, "/tmp/a.exe")
 
-        backend.reply("POST /sharp-library/install", ["installing": true, "message": "wait"])
-        let installing = try await client.install(file)
-        XCTAssertEqual(installing, .installing(message: "wait"))
+        backend.reply("POST /sharp-library/install")
+        let error = await failure { _ = try await client.install(file) }
+        XCTAssertEqual(error, .malformedReply)
     }
 
     func testTuningSendsOnlyChangedFields() async throws {

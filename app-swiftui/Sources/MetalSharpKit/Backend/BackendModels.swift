@@ -24,11 +24,6 @@ struct SetupState: Equatable {
     }
 }
 
-enum InstallOutcome: Equatable {
-    case added(SharpApp)
-    case installing(message: String)
-}
-
 struct LaunchOutcome: Equatable {
     var pid: Int
     var warnings: [String]
