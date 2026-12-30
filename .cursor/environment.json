@@ -1,0 +1,7 @@
+{
+  "platform": "macos",
+  "macos": {
+    "xcode": "27.2"
+  },
+  "install": "set -euo pipefail\nxcodebuild -version\nswift --version\nxcrun --sdk macosx --show-sdk-version\nxcrun --find actool\nclang --version\nclang++ --version\nmake --version\npython3 - <<'PY'\nimport re, subprocess, sys\n\ndef out(cmd):\n    return subprocess.check_output(cmd, text=True, stderr=subprocess.STDOUT)\n\nxcode = out(['xcodebuild', '-version'])\nm = re.search(r'Xcode (\\d+)', xcode)\nif not m or int(m.group(1)) < 27:\n    sys.exit('SwiftUI packaging needs Xcode 27 or later for Swift 6.4, the macOS 27 SDK, and actool.')\n\nswift = out(['swift', '--version'])\nm = re.search(r'Apple Swift version (\\d+)\\.(\\d+)', swift)\nif not m or (int(m.group(1)), int(m.group(2))) < (6, 4):\n    sys.exit('SwiftUI Package.swift needs Swift 6.4 or later.')\n\nsdk = out(['xcrun', '--sdk', 'macosx', '--show-sdk-version']).strip()\nmajor = int(sdk.split('.', 1)[0])\nif major < 27:\n    sys.exit('SwiftUI targets the macOS 27 SDK.')\n\nprint('SwiftUI build tools are present.')\nprint('The launcher requires macOS 27 to run tests or the packaged app.')\nprint('Hosted macOS Cloud Agents currently run macOS 26, so compile and package can succeed while swift test and the app abort.')\nPY"
+}
