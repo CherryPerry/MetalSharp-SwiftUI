@@ -1,6 +1,6 @@
 import Darwin
 import XCTest
-@testable import MetalSharpKit
+@testable import MetalSharp
 
 final class BackendClientTests: XCTestCase {
     private var backend: FakeBackend!

@@ -61,7 +61,7 @@ struct HostConfig: Sendable {
     }
 
     /// The checkout this was built from, for runs outside the packaged app.
-    /// This file is `<repo>/app-swiftui/Sources/MetalSharpKit/Backend/HostConfig.swift`.
+    /// This file is `<repo>/app-swiftui/Sources/MetalSharp/Backend/HostConfig.swift`.
     static let repoRoot = (0..<5).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
 
     static func checkSocketPath(_ home: URL) throws {

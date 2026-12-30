@@ -1,13 +1,7 @@
 import AppKit
 import SwiftUI
 
-@MainActor
-public enum MetalSharpLauncher {
-    public static func main() {
-        MetalSharpApp.main()
-    }
-}
-
+@main
 struct MetalSharpApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     private var model: AppModel { delegate.model }

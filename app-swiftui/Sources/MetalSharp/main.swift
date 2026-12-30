@@ -1,3 +1,0 @@
-import MetalSharpKit
-
-MetalSharpLauncher.main()

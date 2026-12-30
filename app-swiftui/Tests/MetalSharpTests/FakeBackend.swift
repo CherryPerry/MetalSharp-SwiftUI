@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import MetalSharpKit
+@testable import MetalSharp
 
 /// An in-memory backend. Routes without a handler answer `{"ok": true}`.
 final class FakeBackend: BackendTransport, @unchecked Sendable {

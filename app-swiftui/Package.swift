@@ -10,24 +10,7 @@ let package = Package(
         .executable(name: "MetalSharp", targets: ["MetalSharp"])
     ],
     targets: [
-        .target(
-            name: "MetalSharpKit",
-            path: "Sources/MetalSharpKit",
-            linkerSettings: [
-                .linkedFramework("AppKit"),
-                .linkedFramework("SwiftUI"),
-                .linkedFramework("UniformTypeIdentifiers"),
-            ]
-        ),
-        .executableTarget(
-            name: "MetalSharp",
-            dependencies: ["MetalSharpKit"],
-            path: "Sources/MetalSharp"
-        ),
-        .testTarget(
-            name: "MetalSharpTests",
-            dependencies: ["MetalSharpKit"],
-            path: "Tests/MetalSharpTests"
-        ),
+        .executableTarget(name: "MetalSharp"),
+        .testTarget(name: "MetalSharpTests", dependencies: ["MetalSharp"]),
     ]
 )

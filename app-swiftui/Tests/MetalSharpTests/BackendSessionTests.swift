@@ -1,5 +1,5 @@
 import XCTest
-@testable import MetalSharpKit
+@testable import MetalSharp
 
 @MainActor
 final class BackendSessionTests: XCTestCase {

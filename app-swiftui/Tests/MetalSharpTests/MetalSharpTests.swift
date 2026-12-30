@@ -1,5 +1,5 @@
 import XCTest
-@testable import MetalSharpKit
+@testable import MetalSharp
 
 final class MetalSharpTests: XCTestCase {
     func testDecodeUnwrapsData() throws {
