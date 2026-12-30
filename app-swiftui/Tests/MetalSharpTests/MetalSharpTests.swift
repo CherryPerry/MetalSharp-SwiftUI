@@ -95,6 +95,31 @@ final class MetalSharpTests: XCTestCase {
         XCTAssertTrue(DataLocationLookup.isFirstLaunch(home: home))
     }
 
+    func testReconnectFindsDriveByMarker() throws {
+        let files = FileManager.default
+        let root = try makeRuntimeHome()
+        defer { try? files.removeItem(at: root) }
+        let home = root.appendingPathComponent(".metalsharp")
+        let record = root.appendingPathComponent("Library/Application Support/MetalSharp/data-location.json")
+        try files.createDirectory(at: record.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try #"{"id":"mine"}"#.write(to: record, atomically: true, encoding: .utf8)
+        try files.createSymbolicLink(atPath: home.path, withDestinationPath: root.appendingPathComponent("gone/MetalSharp").path)
+        let drives = try ["other", "mine"].map { id in
+            let drive = root.appendingPathComponent(id)
+            let folder = drive.appendingPathComponent(DataLocationLookup.driveFolder)
+            try files.createDirectory(at: folder, withIntermediateDirectories: true)
+            try #"{"id":"\#(id)"}"#.write(to: folder.appendingPathComponent(DataLocationLookup.marker), atomically: true, encoding: .utf8)
+            return drive
+        }
+
+        XCTAssertFalse(DataLocationLookup.reconnect(home: home, drives: [drives[0]]))
+        XCTAssertTrue(DataLocationLookup.reconnect(home: home, drives: drives))
+        let expected = drives[1].appendingPathComponent(DataLocationLookup.driveFolder).path
+        XCTAssertEqual(try files.destinationOfSymbolicLink(atPath: home.path), expected)
+        XCTAssertEqual(JSON.string(JSON.object(contentsOf: record), "folder"), expected)
+        XCTAssertTrue(DataLocationLookup.drives().allSatisfy { $0.path.hasPrefix("/Volumes/") })
+    }
+
     func testHomeRuntimePrefersActiveRuntimeFile() throws {
         let home = try makeRuntimeHome()
         defer { try? FileManager.default.removeItem(at: home) }

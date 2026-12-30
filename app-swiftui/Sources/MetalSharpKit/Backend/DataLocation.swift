@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 
 enum DataLocation: Equatable {
@@ -44,14 +43,14 @@ enum DataLocationLookup {
         return .disconnected(folder: folder, name: name)
     }
 
-    static func reconnect(home: URL) -> Bool {
+    static func reconnect(home: URL, drives: [URL]? = nil) -> Bool {
         switch location(home: home) {
         case .drive: return true
         case .disconnected: break
         default: return false
         }
         guard let id = readId(in: recordPath(home: home)) else { return false }
-        for drive in drives() {
+        for drive in drives ?? Self.drives() {
             let folder = drive.appendingPathComponent(driveFolder)
             if readId(in: folder.appendingPathComponent(marker)) == id {
                 return link(home: home, folder: folder) && writeRecord(home: home, folder: folder, id: id)
@@ -107,29 +106,16 @@ enum DataLocationLookup {
         }
     }
 
-    private static func drives() -> [URL] {
-        var mounts: UnsafeMutablePointer<statfs>?
-        let count = getmntinfo(&mounts, MNT_NOWAIT)
-        guard count > 0, let mounts else { return [] }
-        var list: [URL] = []
-        for index in 0..<Int(count) {
-            let fs = mounts[index]
-            let kind = withUnsafeBytes(of: fs.f_fstypename) { raw -> String in
-                String(cString: raw.bindMemory(to: CChar.self).baseAddress!)
-            }
-            let mount = withUnsafeBytes(of: fs.f_mntonname) { raw -> String in
-                String(cString: raw.bindMemory(to: CChar.self).baseAddress!)
-            }
-            let flags = Int32(fs.f_flags)
-            let url = URL(fileURLWithPath: mount)
-            if !["apfs", "hfs"].contains(kind) { continue }
-            if flags & MNT_LOCAL == 0 { continue }
-            if flags & (MNT_RDONLY | MNT_DONTBROWSE | MNT_ROOTFS) != 0 { continue }
-            if url.deletingLastPathComponent().path != "/Volumes" { continue }
-            if FileManager.default.fileExists(atPath: url.appendingPathComponent("Backups.backupdb").path) { continue }
-            if url.lastPathComponent.hasPrefix(".") { continue }
-            list.append(url)
+    /// Local, writable drives under `/Volumes`.
+    static func drives() -> [URL] {
+        let keys: Set<URLResourceKey> = [.volumeIsLocalKey, .volumeIsReadOnlyKey]
+        let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: Array(keys), options: .skipHiddenVolumes) ?? []
+        return volumes.filter { volume in
+            guard volume.deletingLastPathComponent().path == "/Volumes",
+                  let values = try? volume.resourceValues(forKeys: keys)
+            else { return false }
+            return values.volumeIsLocal == true && values.volumeIsReadOnly == false
         }
-        return list.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 }
