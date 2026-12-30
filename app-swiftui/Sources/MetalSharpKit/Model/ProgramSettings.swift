@@ -1,21 +1,12 @@
 import Combine
 import Foundation
 
-enum SettingsChange: Equatable {
+enum SettingsChange {
+    /// An edit applied to the latest tuning when its turn to save comes.
+    case tuning((inout GameTuning) -> Void)
     case env(String)
-    case envSwitch(EnvSwitch, on: Bool)
-    case d3dMetalCache(String)
-    case metalReflex(String)
     case dllOverrides(String)
     case modLoaders([FoundModLoader])
-    case windowsVersion(String)
-    case cpuCores(Int)
-    case lowPriority(Bool)
-    case retina(String)
-    case aspectRatio(String)
-    case openglRenderer(String)
-    case vulkanRenderer(String)
-    case eac(Bool)
     case shared(SharedSwitch, on: Bool)
     case metalFX(Bool)
     case frameRate(Int)
@@ -24,6 +15,23 @@ enum SettingsChange: Equatable {
     case launchArgs([String])
     case preference(LaunchPreference, String)
     case coverPosition(x: Double, y: Double)
+
+    static func set<T>(_ field: WritableKeyPath<GameTuning, T>, _ value: T) -> SettingsChange {
+        .tuning { $0[keyPath: field] = value }
+    }
+
+    static func envSwitch(_ item: EnvSwitch, on: Bool) -> SettingsChange {
+        .tuning { $0.env = item.turned($0.env, on: on) }
+    }
+
+
+    static func d3dMetalCache(_ choice: String) -> SettingsChange {
+        .tuning { $0.env = MullionSwitches.withD3DMetalCache($0.env, choice: choice) }
+    }
+
+    static func metalReflex(_ choice: String) -> SettingsChange {
+        .tuning { $0.env = MullionSwitches.withMetalReflex($0.env, choice: choice) }
+    }
 }
 
 struct SettingsNotice: Equatable {
@@ -237,20 +245,10 @@ final class ProgramSettings: ObservableObject, Identifiable {
 
     private static func apply(_ change: SettingsChange, to values: inout Values) {
         switch change {
+        case .tuning(let edit): edit(&values.tuning)
         case .env(let text): values.tuning.env = text
-        case .envSwitch(let item, let on): values.tuning.env = item.turned(values.tuning.env, on: on)
-        case .d3dMetalCache(let choice): values.tuning.env = MullionSwitches.withD3DMetalCache(values.tuning.env, choice: choice)
-        case .metalReflex(let choice): values.tuning.env = MullionSwitches.withMetalReflex(values.tuning.env, choice: choice)
         case .dllOverrides(let text): values.tuning.dllOverrides = text
         case .modLoaders(let found): values.tuning.dllOverrides = ModLoader.dllOverrides(from: found, existing: values.tuning.dllOverrides)
-        case .windowsVersion(let value): values.tuning.windowsVersion = value
-        case .cpuCores(let value): values.tuning.cpuCores = value
-        case .lowPriority(let value): values.tuning.lowPriority = value
-        case .retina(let value): values.tuning.retina = value
-        case .aspectRatio(let value): values.tuning.aspectRatio = value
-        case .openglRenderer(let value): values.tuning.openglRenderer = value
-        case .vulkanRenderer(let value): values.tuning.vulkanRenderer = value
-        case .eac(let value): values.tuning.eac = value
         case .shared(let item, let on): values.config?[item] = on
         case .metalFX(let on): values.metalFX?.enabled = on
         case .frameRate(let fps): values.frameRate = fps
@@ -302,7 +300,7 @@ final class ProgramSettings: ObservableObject, Identifiable {
                 try await client.setCoverPosition(x: x, y: y, for: id)
                 saved.app.coverPositionX = x
                 saved.app.coverPositionY = y
-            default:
+            case .tuning, .env, .dllOverrides, .modLoaders:
                 touchesLibrary = false
                 if next.tuning != saved.tuning {
                     saved.tuning = try await client.saveTuning(next.tuning, from: saved.tuning, for: id)

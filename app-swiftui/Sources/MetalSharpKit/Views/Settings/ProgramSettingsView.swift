@@ -60,6 +60,10 @@ extension ProgramSettings {
         Binding(get: { value(self) }, set: { self.apply(change($0)) })
     }
 
+    func binding<T>(_ field: WritableKeyPath<GameTuning, T>) -> Binding<T> {
+        binding({ $0.tuning[keyPath: field] }, { .set(field, $0) })
+    }
+
     var laneBinding: Binding<Lane?> { Binding(get: { self.lane }, set: { if let lane = $0 { self.apply(.lane(lane)) } }) }
 }
 
@@ -219,7 +223,7 @@ private struct ProgramSettingsForm: View {
                 )
             }
             ForEach(MullionSwitches.switches, id: \.id) { envSwitch($0) }
-            Picker(selection: settings.binding({ $0.tuning.openglRenderer }, SettingsChange.openglRenderer)) {
+            Picker(selection: settings.binding(\.openglRenderer)) {
                 Text("WineMetalGL").tag("winemetalgl")
                 Text("Zink").tag("zink")
             } label: {
@@ -228,7 +232,7 @@ private struct ProgramSettingsForm: View {
                     description: SettingsCopy.text("WineMetalGL runs OpenGL on Metal directly. Zink is Mesa's OpenGL on Vulkan, for games WineMetalGL doesn't draw right. This game only.")
                 )
             }
-            Picker(selection: settings.binding({ $0.tuning.vulkanRenderer }, SettingsChange.vulkanRenderer)) {
+            Picker(selection: settings.binding(\.vulkanRenderer)) {
                 Text("MoltenVK").tag("moltenvk")
                 Text("KosmicKrisp").tag("kosmickrisp")
             } label: {
@@ -273,7 +277,7 @@ private struct ProgramSettingsForm: View {
                 envSwitch(MullionSwitches.crossArchitecture)
             }
             if variant.linuxHostAvailable {
-                Toggle(isOn: settings.binding({ $0.tuning.eac }, SettingsChange.eac)) {
+                Toggle(isOn: settings.binding(\.eac)) {
                     SettingLabel(
                         title: "EAC / Linux engine",
                         description: SettingsCopy.text("For games with Easy Anti-Cheat: the game starts on MetalSharp Wine's Linux engine, where EAC's Linux support runs. This game only.")
@@ -357,7 +361,7 @@ private struct ProgramSettingsForm: View {
             Text(SettingsCopy.text("For this game's executable: name=n (native), b (builtin), n,b, b,n or d (disabled)."))
         }
         Section {
-            Picker(selection: settings.binding({ $0.tuning.windowsVersion }, SettingsChange.windowsVersion)) {
+            Picker(selection: settings.binding(\.windowsVersion)) {
                 Text("Default").tag("default")
                 Text("Windows XP").tag("winxp")
                 Text("Windows 7").tag("win7")
@@ -370,13 +374,13 @@ private struct ProgramSettingsForm: View {
                     description: SettingsCopy.text("The version Wine reports to this game's executable.")
                 )
             }
-            Stepper(value: settings.binding({ $0.tuning.cpuCores }, SettingsChange.cpuCores), in: 0...64) {
+            Stepper(value: settings.binding(\.cpuCores), in: 0...64) {
                 SettingLabel(
                     title: "CPU cores: \(settings.tuning.cpuCores == 0 ? "All" : "\(settings.tuning.cpuCores)")",
                     description: SettingsCopy.text("The processor count the game sees, where MetalSharp starts the game itself.")
                 )
             }
-            Toggle(isOn: settings.binding({ $0.tuning.lowPriority }, SettingsChange.lowPriority)) {
+            Toggle(isOn: settings.binding(\.lowPriority)) {
                 SettingLabel(
                     title: "Low priority",
                     description: SettingsCopy.text("Runs the game at a lower scheduling priority, so the Mac stays responsive.")
@@ -451,7 +455,7 @@ private struct ProgramSettingsForm: View {
                     )
                 }
             }
-            Picker(selection: settings.binding({ $0.tuning.retina }, SettingsChange.retina)) {
+            Picker(selection: settings.binding(\.retina)) {
                 Text("Default").tag("default")
                 Text("On").tag("on")
                 Text("Off").tag("off")
@@ -461,7 +465,7 @@ private struct ProgramSettingsForm: View {
                     description: SettingsCopy.text("The game at the display's full resolution. Default follows Settings > General. A launcher that is already running keeps the one it started with.")
                 )
             }
-            Picker(selection: settings.binding({ $0.tuning.aspectRatio }, SettingsChange.aspectRatio)) {
+            Picker(selection: settings.binding(\.aspectRatio)) {
                 Text("Default").tag("default")
                 Text("16:9").tag("16:9")
                 Text("16:10").tag("16:10")

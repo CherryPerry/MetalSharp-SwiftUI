@@ -39,7 +39,7 @@ final class ProgramSettingsTests: XCTestCase {
         backend.reject("GET /game-tuning", "busy")
         let settings = await open()
         XCTAssertEqual(settings.state, .failed("busy"))
-        await change(settings, .cpuCores(2))
+        await change(settings, .set(\.cpuCores, 2))
         XCTAssertTrue(backend.calls("POST /game-tuning").isEmpty)
         backend.storeTuning()
         await settings.load()
@@ -82,7 +82,7 @@ final class ProgramSettingsTests: XCTestCase {
     func testRejectedChangeRollsBack() async {
         let settings = await open()
         backend.reject("POST /game-tuning", "nope")
-        settings.apply(.cpuCores(8))
+        settings.apply(.set(\.cpuCores, 8))
         XCTAssertEqual(settings.tuning.cpuCores, 8)
         await settings.settled()
         XCTAssertEqual(settings.tuning.cpuCores, 0)
@@ -98,7 +98,7 @@ final class ProgramSettingsTests: XCTestCase {
     func testDraftsSurviveUnrelatedAndRejectedSaves() async {
         let settings = await open()
         settings.drafts.env = "B=2"
-        await change(settings, .lowPriority(true))
+        await change(settings, .set(\.lowPriority, true))
         await change(settings, .envSwitch(MullionSwitches.switches[0], on: true))
         XCTAssertEqual(settings.drafts.env, "B=2")
 

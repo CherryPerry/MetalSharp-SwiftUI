@@ -90,7 +90,7 @@ final class AppModelTests: XCTestCase {
     func testSettingsStayPinnedWhenSelectionChanges() async throws {
         let settings = try await openSettings(model.apps[0])
         model.selectedId = "b"
-        settings.apply(.cpuCores(2))
+        settings.apply(.set(\.cpuCores, 2))
         await settings.settled()
         XCTAssertEqual(backend.calls("POST /game-tuning").first?.body["id"] as? String, "a")
 

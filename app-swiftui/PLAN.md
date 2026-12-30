@@ -176,7 +176,7 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 
 - `ProgramSettings` is created by `AppModel.openSettings(for:)` and stays on that program until Settings is opened for another. It goes away when the program is removed or the session leaves ready.
 - Loading reads tuning, `/config`, MetalFX, frame rate, and caches together. Only a failed tuning load blocks the controls.
-- Views call `apply(_:)` with a `SettingsChange`. Changes show at once, save one at a time in order, and roll back when rejected. Environment edits are computed from the latest saved value.
+- Views call `apply(_:)` with a `SettingsChange`; most tuning edits are one `.tuning` mutation. Changes show at once, save one at a time in order, and roll back when rejected. Environment edits are computed from the latest saved value.
 - Tuning key for Windows programs: provider `windows`, id = sharp app id ([`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) `tuning_key` 256-271).
 - Load: `GET /game-tuning?provider=windows&id=` ([`app-gpui/src/ui_live.rs`](app-gpui/src/ui_live.rs) 2523-2545). Model `GameTuning` (216-238) and `from_response` (243+).
 - Save: `POST /game-tuning` body starts with `{"provider","id"}` plus changed fields (2567-2606). The reply is the whole saved tuning. Fields: `env`, `dllOverrides`, `windowsVersion`, `cpuCores`, `lowPriority`, `retina`, `aspectRatio`, `openglRenderer`, `vulkanRenderer`, `eac`.
