@@ -7,14 +7,14 @@ struct ProcessManagerView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 metric("FPS", model.processSample?.fps.map { String(Int($0.rounded())) })
-                metric("GPU", model.processSample?.gpuMemUsedBytes.map(Formatters.bytes))
-                metric("RAM", model.processSample.map { Formatters.bytes($0.ramUsedBytes) })
+                metric("GPU", model.processSample?.gpuMemUsedBytes.map { $0.formatted(.byteCount(style: .memory)) })
+                metric("RAM", model.processSample.map { $0.ramUsedBytes.formatted(.byteCount(style: .memory)) })
             }
             List((model.processSample?.processes ?? []).prefix(10)) { row in
                 HStack {
                     Text(row.shortName)
                     Spacer()
-                    Text(String(format: "%.0f%%", row.cpuPercent))
+                    Text(row.cpuPercent / 100, format: .percent.precision(.fractionLength(0)))
                         .foregroundStyle(.secondary)
                 }
             }

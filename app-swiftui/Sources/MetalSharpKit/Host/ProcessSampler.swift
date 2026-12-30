@@ -89,13 +89,3 @@ struct UIState: Codable, Equatable {
         try? data.write(to: Self.path(home: home), options: .atomic)
     }
 }
-
-enum Formatters {
-    static func bytes(_ value: Int) -> String {
-        let value = Double(value)
-        let gb = value / (1024 * 1024 * 1024)
-        if gb >= 1 { return String(format: "%.1f GB", gb) }
-        let mb = value / (1024 * 1024)
-        return String(format: "%.0f MB", mb)
-    }
-}

@@ -496,7 +496,7 @@ private struct ProgramSettingsForm: View {
             ], id: \.0) { lane in
                 LabeledContent {
                     HStack {
-                        Text(settings.cacheSizes[lane.0].map(Formatters.bytes) ?? "—")
+                        Text(settings.cacheSizes[lane.0].map { $0.formatted(.byteCount(style: .memory)) } ?? "—")
                             .foregroundStyle(.secondary)
                         Button("Remove") { Task { await settings.clearCache(lane.0) } }.disabled(settings.busy)
                     }
