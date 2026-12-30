@@ -105,7 +105,7 @@ Layout, all new files under `app-swiftui/`:
 
 - `PLAN.md`: this plan, including the implementation references
 - `AGENTS.md`: agent guide for work inside `app-swiftui/`. Keep it short. Point to `PLAN.md` for screens and backend contracts. State the light-launcher limits: shared `~/.metalsharp`, one app at a time, no setup, no Wine bundle, no Sparkle, no edits outside `app-swiftui/` except the root README fork section. Write it with the writing-for-agents rules: steps and completion criteria, one home per fact, pointers instead of copied GPUI source.
-- `Package.swift` or an Xcode project targeting macOS 27
+- `Package.swift` or an Xcode project targeting macOS 26
 - `GLOSSARY.md`: the launcher's terms
 - `Sources/MetalSharp/` app, models, backend, views in one executable target, entered through `@main`
 - `Tests/MetalSharpTests/` tests that run without the C backend

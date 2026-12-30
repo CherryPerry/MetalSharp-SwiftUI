@@ -33,6 +33,6 @@ if major < 27:
     sys.exit("SwiftUI targets the macOS 27 SDK.")
 
 print("SwiftUI build tools are present.")
-print("The launcher requires macOS 27 to run tests or the packaged app.")
-print("Hosted macOS Cloud Agents currently run macOS 26, so compile and package can succeed while swift test and the app abort.")
+print("The launcher requires macOS 26 to run tests or the packaged app.")
+print("Build and package still need Xcode 27, Swift 6.4, and the macOS 27 SDK.")
 PY
