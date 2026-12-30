@@ -79,6 +79,11 @@ final class MetalSharpTests: XCTestCase {
         ))
     }
 
+    func testExecutablePathOfProcess() {
+        XCTAssertEqual(executablePath(getpid())?.lastPathComponent, Bundle.main.executableURL?.lastPathComponent)
+        XCTAssertNil(executablePath(-1))
+    }
+
     func testRedactCredentialLines() {
         XCTAssertEqual(Diagnostics.redactLine("DXMT frame complete"), "DXMT frame complete")
         XCTAssertEqual(Diagnostics.redactLine("api_key=fixture"), "[redacted credential-bearing diagnostic]")

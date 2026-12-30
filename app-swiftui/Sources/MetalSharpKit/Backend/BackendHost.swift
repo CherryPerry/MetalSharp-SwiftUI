@@ -171,17 +171,7 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
         guard let status = try? await client.status(timeout: 2) else { return nil }
         let pid = pid_t(status.pid)
         guard pid > 0 else { return nil }
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/bin/ps")
-        task.arguments = ["-o", "comm=", "-p", "\(pid)"]
-        let pipe = Pipe()
-        task.standardOutput = pipe
-        task.standardError = FileHandle.nullDevice
-        try? task.run()
-        task.waitUntilExit()
-        let name = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return name.hasSuffix("metalsharp-backend") ? pid : nil
+        return executablePath(pid)?.lastPathComponent.hasSuffix("metalsharp-backend") == true ? pid : nil
     }
 
     private static func terminateStaleProductionBackend(socket: URL) async {

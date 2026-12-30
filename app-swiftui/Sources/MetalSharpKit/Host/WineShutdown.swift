@@ -44,11 +44,12 @@ enum WineShutdown {
         let found = proc_listallpids(&pids, bytes)
         return Array(pids.prefix(Int(max(found, 0))))
     }
+}
 
-    private static func executablePath(_ pid: pid_t) -> URL? {
-        var buffer = [UInt8](repeating: 0, count: Int(MAXPATHLEN) * 4)
-        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
-        guard length > 0 else { return nil }
-        return URL(fileURLWithPath: String(decoding: buffer.prefix(Int(length)), as: UTF8.self))
-    }
+/// The executable a running process was started from.
+func executablePath(_ pid: pid_t) -> URL? {
+    var buffer = [UInt8](repeating: 0, count: Int(MAXPATHLEN) * 4)
+    let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+    guard length > 0 else { return nil }
+    return URL(fileURLWithPath: String(decoding: buffer.prefix(Int(length)), as: UTF8.self))
 }
