@@ -141,7 +141,7 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 
 ### Windows Programs library
 
-- Page enum to copy: [`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) `LibraryPage` (407-420), `LAUNCHERS` (424-433), labels (435-455), `storage_id` (469-479). Enable only `WindowsPrograms` and `Logs`.
+- Page enum to copy: [`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) `LibraryPage` (407-420) cases and labels (435-455). Enable only `WindowsPrograms` and `Logs`.
 - List: [`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs) `load_apps` (265-285), `GET /sharp-library` → `apps[]`.
 - App JSON written by [`app/src-c/runtime/sharp.c`](app/src-c/runtime/sharp.c) `app_json_from` (206-257): `id`, `name`, `exe_path`, `install_dir`, `cover`, `cover_position_x`, `cover_position_y`, `engine`, `launch_args`, `user_launch_args`, `bottle_id`, `installed_at`, `size_bytes`, optional `adopted_from`. Preferences also appear as `window_mode`, `game_resolution`, `controller_input` ([`app-gpui/src/sharp_deck.rs`](app-gpui/src/sharp_deck.rs) 133-145).
 - Cover bytes: `GET /sharp-library/cover?id=` with form-urlencoded id ([`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs) 319-325). Use `get_bytes`, not JSON.

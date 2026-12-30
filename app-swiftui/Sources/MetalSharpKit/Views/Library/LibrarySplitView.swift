@@ -7,7 +7,7 @@ struct LibrarySplitView: View {
     var body: some View {
         NavigationSplitView {
             List(LibraryPage.enabled, selection: $model.page) { page in
-                Label(page == .windowsPrograms ? "Programs" : page.label, systemImage: page.systemImage)
+                Label(page.label, systemImage: page.systemImage)
                     .tag(page)
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180)
