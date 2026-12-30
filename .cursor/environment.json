@@ -1,7 +1,0 @@
-{
-  "platform": "macos",
-  "macos": {
-    "xcode": "27.2"
-  },
-  "install": "bash .cursor/install.sh"
-}
