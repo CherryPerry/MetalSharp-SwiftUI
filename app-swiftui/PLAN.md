@@ -143,11 +143,11 @@ Read these before writing a screen. Do not edit them. Reimplement the needed hos
 
 - Page enum to copy: [`app-gpui/src/library_model.rs`](app-gpui/src/library_model.rs) `LibraryPage` (407-420) cases and labels (435-455). Enable only `WindowsPrograms` and `Logs`.
 - List: [`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs) `load_apps` (265-285), `GET /sharp-library` → `apps[]`.
-- App JSON written by [`app/src-c/runtime/sharp.c`](app/src-c/runtime/sharp.c) `app_json_from` (206-257): `id`, `name`, `exe_path`, `install_dir`, `cover`, `cover_position_x`, `cover_position_y`, `engine`, `launch_args`, `user_launch_args`, `bottle_id`, `installed_at`, `size_bytes`, optional `adopted_from`. Preferences also appear as `window_mode`, `game_resolution`, `controller_input` ([`app-gpui/src/sharp_deck.rs`](app-gpui/src/sharp_deck.rs) 133-145).
+- App JSON written by [`app/src-c/runtime/sharp.c`](app/src-c/runtime/sharp.c) `app_json_from` (206-257): `id`, `name`, `exe_path`, `install_dir`, `cover`, `cover_position_x`, `cover_position_y`, `engine`, `launch_args`, `user_launch_args`, `bottle_id`, `installed_at`, `size_bytes`, optional `adopted_from`. Preferences also appear as `window_mode`, `game_resolution`, `controller_input` ([`app-gpui/src/sharp_deck.rs`](app-gpui/src/sharp_deck.rs) 133-145). After a run ends the backend also stores `playtime_seconds` and `last_played_at` on the same record (`sharp_record_playtime`).
 - Cover bytes: `GET /sharp-library/cover?id=` with form-urlencoded id ([`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs) 319-325). Use `get_bytes`, not JSON.
 - Running map: `GET /sharp-library/running` → `running[]` of `{id, pid}` (388-424). Poll while the library is visible.
 - Installer filter: [`app-gpui/src/sharp_deck.rs`](app-gpui/src/sharp_deck.rs) `installer_like` (89-92). Deck hides non-adopted installers (106-109). The SwiftUI grid may show them labeled Installer.
-- Play-list mapping: `deck_games` (100-147).
+- Play-list mapping: `deck_games` (100-147). Windows programs take `playtime_seconds` from the library JSON. GPUI converts that to minutes (`playtime_seconds / 60` in [`app-gpui/src/ui_live.rs`](app-gpui/src/ui_live.rs) 2100) and formats it with [`library_model::playtime_label`](app-gpui/src/library_model.rs) (601-608): hidden before one minute, otherwise `Played 7m`, `Played 2h`, or `Played 2h 5m`. Show that label in the detail pane under Play.
 - Lane list: [`app-gpui/src/sharp_live.rs`](app-gpui/src/sharp_live.rs) `engine_options` (14-26), `app_engine_options` (46-51), `app_engine` (56-58), `engine_lane` (30-39). Saved `auto` displays as OpenGL (`wine_bare`).
 - Lane id maps: [`app-gpui/src/variant.rs`](app-gpui/src/variant.rs) `X86_64_PIPELINE_OPTIONS` (136-144), `x86_64_pipeline` (149-158), `fex_pipeline_options` (177-183), `fex_pipeline` (202-214). Drop `metalvr` for Windows programs.
 
@@ -291,17 +291,18 @@ Data: `GET /sharp-library`, covers `GET /sharp-library/cover?id=`, running `GET 
 **Library with a selection**
 
 ```
-┌──────────────┬────────────────────────────┬─────────┐
-│ MetalSharp   │ Windows Programs [Add…]    │ Detail  │
-│              │ Search                     │         │
-│ ▸ Programs   │ ┌────┐ ┌────┐ ┌────┐      │ Cover   │
-│   Logs       │ │Art │ │Art │ │Art │      │ Name    │
-│              │ │App │ │App │ │Run │      │ Lane ▾  │
-│              │ └────┘ └────┘ └────┘      │ [Play]  │
-│              │                            │ [Stop]  │
-│              │                            │ Settings│
-│              │                            │ Tools   │
-└──────────────┴────────────────────────────┴─────────┘
+┌──────────────┬────────────────────────────┬──────────────┐
+│ MetalSharp   │ Windows Programs [Add…]    │ Detail       │
+│              │ Search                     │              │
+│ ▸ Programs   │ ┌────┐ ┌────┐ ┌────┐      │ Cover        │
+│   Logs       │ │Art │ │Art │ │Art │      │ Name         │
+│              │ │App │ │App │ │Run │      │ Lane ▾       │
+│              │ └────┘ └────┘ └────┘      │ [Play]       │
+│              │                            │ Played 2h 5m │
+│              │                            │ [Stop]       │
+│              │                            │ Settings     │
+│              │                            │ Tools        │
+└──────────────┴────────────────────────────┴──────────────┘
 ```
 
 Toolbar: Add Windows Program, search, Settings (`Cmd+,`). No runtime toggle, no theme menu, no update chip.

@@ -32,6 +32,26 @@ final class MetalSharpTests: XCTestCase {
         XCTAssertFalse(SharpApp.installerLike("/tmp/Celeste.exe"))
     }
 
+    func testPlaytimeReadsInHoursAndMinutes() {
+        XCTAssertNil(SharpApp.playtimeLabel(seconds: 0))
+        XCTAssertNil(SharpApp.playtimeLabel(seconds: 59))
+        XCTAssertEqual(SharpApp.playtimeLabel(seconds: 7 * 60), "Played 7m")
+        XCTAssertEqual(SharpApp.playtimeLabel(seconds: 120 * 60), "Played 2h")
+        XCTAssertEqual(SharpApp.playtimeLabel(seconds: 125 * 60), "Played 2h 5m")
+    }
+
+    func testSharpAppReadsPlaytimeSeconds() {
+        let app = SharpApp.from([
+            "id": "celeste",
+            "name": "Celeste",
+            "playtime_seconds": 7500,
+        ])
+        XCTAssertEqual(app?.playtimeSeconds, 7500)
+        XCTAssertEqual(app?.playtimeLabel, "Played 2h 5m")
+        XCTAssertEqual(SharpApp.from(["id": "fresh"])?.playtimeSeconds, 0)
+        XCTAssertNil(SharpApp.from(["id": "fresh"])?.playtimeLabel)
+    }
+
     func testSavedAutoLaneIsOpenGL() {
         XCTAssertEqual(Variant().lane(for: "auto"), .openGL)
         XCTAssertEqual(Variant().lane(for: ""), .openGL)
