@@ -59,6 +59,17 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(model.banner)
     }
 
+    func testInstallShowsProgressUntilDone() async {
+        backend.reply("POST /sharp-library/install", ["app": programJSON("c")])
+        backend.hold("POST /sharp-library/install")
+        let install = Task { await model.install(URL(fileURLWithPath: "/games/c.exe")) }
+        await eventually("progress") { self.model.addingName == "c.exe" }
+        backend.release("POST /sharp-library/install")
+        await install.value
+        XCTAssertNil(model.addingName)
+        XCTAssertEqual(model.banner, "Added C")
+    }
+
     func testHiddenProgramsPersist() {
         let app = model.apps[0]
         model.setHidden(app, true)

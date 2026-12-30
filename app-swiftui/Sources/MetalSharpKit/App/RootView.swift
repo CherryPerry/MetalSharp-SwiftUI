@@ -47,9 +47,6 @@ struct RootView: View {
                 Banner(text: error, error: true) { model.errorBanner = nil }
             }
         }
-        .sheet(isPresented: $model.adding) {
-            AddProgramSheet()
-        }
     }
 }
 

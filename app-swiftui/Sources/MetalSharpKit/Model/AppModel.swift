@@ -34,8 +34,8 @@ final class AppModel: ObservableObject {
     @Published var selectedId: String?
     @Published var banner: String?
     @Published var errorBanner: String?
-    @Published var adding = false
-    @Published private(set) var addingName = ""
+    /// The file being added to the library.
+    @Published private(set) var addingName: String?
     @Published private(set) var diagnosticLines: [String] = []
     @Published private(set) var settings: ProgramSettings?
     @Published private(set) var liveLines: [String] = []
@@ -150,24 +150,22 @@ final class AppModel: ObservableObject {
     }
 
     func addProgram() {
-        guard client != nil,
+        guard client != nil, addingName == nil,
               let url = HostActions.pickFile(title: "Windows installer", extensions: ["exe", "msi"])
         else { return }
         Task { await install(url) }
     }
 
     func install(_ url: URL) async {
-        guard let client else { return }
-        adding = true
+        guard let client, addingName == nil else { return }
         addingName = url.lastPathComponent
+        defer { addingName = nil }
         do {
             let app = try await client.install(url)
-            adding = false
             banner = "Added \(app.name)"
             Task { await refreshLibrary() }
             if app.installerLike { play(app) }
         } catch {
-            adding = false
             errorBanner = error.message(or: "Failed to install")
         }
     }

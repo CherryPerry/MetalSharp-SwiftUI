@@ -12,6 +12,7 @@ struct WindowsProgramsView: View {
                     Text("Add a .exe or .msi to this library.")
                 } actions: {
                     Button("Add Windows Program") { model.addProgram() }
+                        .disabled(model.addingName != nil)
                 }
                 .frame(minWidth: 360)
             } else {

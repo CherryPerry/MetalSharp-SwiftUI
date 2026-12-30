@@ -312,24 +312,7 @@ Play: `POST /sharp-library/launch`. If the lane is D3DMetal, follow the current 
 
 Implement from: `sharp_live::install_exe`. This adds a program to an already set-up library. It is not first-run or Wine installation.
 
-`NSOpenPanel` for `.exe` / `.msi`, then `POST /sharp-library/install` with `srcPath`. Refresh the library when it returns.
-
-```
-┌─────────────────────────────────────────┐
-│  Add Windows Program                    │
-│                                         │
-│  Choose an installer or program.        │
-│  It runs in the Wine runtime already    │
-│  installed by MetalSharp.               │
-│                                         │
-│  [ Choose File… ]                       │
-│                                         │
-│  Adding Setup.exe…                      │
-│  ████████░░░░                           │
-│                                         │
-│              [ Cancel ]                 │
-└─────────────────────────────────────────┘
-```
+`NSOpenPanel` for `.exe` / `.msi`, then `POST /sharp-library/install` with `srcPath`. While it runs, the toolbar shows progress with the file name. Refresh the library when it returns.
 
 ### Flow: program tools
 

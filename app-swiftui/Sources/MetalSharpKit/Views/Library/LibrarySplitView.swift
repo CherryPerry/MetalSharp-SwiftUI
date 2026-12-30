@@ -22,7 +22,10 @@ struct LibrarySplitView: View {
         }
         .toolbar {
             ToolbarItemGroup {
-                if model.page == .windowsPrograms {
+                if let name = model.addingName {
+                    ProgressView().controlSize(.small)
+                    Text("Adding \(name)…")
+                } else if model.page == .windowsPrograms {
                     Button("Add…") { model.addProgram() }
                 }
                 Button {
