@@ -53,13 +53,13 @@ final class BackendClientTests: XCTestCase {
     }
 
     func testOneOddEntryDoesNotDropTheLibrary() async throws {
-        backend.reply("GET /sharp-library", ["apps": [programJSON("a", ["size_bytes": "big"]), "junk", ["name": "no id"], programJSON("b")]])
+        backend.reply("GET /sharp-library", ["apps": [programJSON("a", ["cover_position_x": "big"]), "junk", ["name": "no id"], programJSON("b")]])
         let programs = try await client.programs()
         XCTAssertEqual(programs.map(\.id), ["a", "b"])
     }
 
     func testTimeouts() async throws {
-        let bottle = Bottle(id: "b", health: "ready", runtimeProfile: "", steamAppId: 7, gameInstallPath: "")
+        let bottle = Bottle(id: "b", health: "ready", steamAppId: 7, gameInstallPath: "")
         _ = try await client.setupState()
         try await client.runD3DMetal(.play, bottle: bottle, app: program("a"))
         try await client.clearCache(lane: .mullion, of: program("a"))
@@ -104,7 +104,7 @@ final class BackendClientTests: XCTestCase {
     }
 
     func testD3DMetalBody() async throws {
-        let bottle = Bottle(id: "b", health: "ready", runtimeProfile: "", steamAppId: 7, gameInstallPath: "/games/a")
+        let bottle = Bottle(id: "b", health: "ready", steamAppId: 7, gameInstallPath: "/games/a")
         backend.reply("POST /d3dmetal/bottles/status", ["state": ["play_ready": true]])
         let ready = try await client.isD3DMetalReady(bottle)
         XCTAssertTrue(ready)

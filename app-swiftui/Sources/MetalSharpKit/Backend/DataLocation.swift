@@ -5,13 +5,6 @@ enum DataLocation: Equatable {
     case thisMac
     case drive(folder: URL, name: String)
     case disconnected(folder: URL, name: String)
-
-    var driveName: String? {
-        switch self {
-        case .drive(_, let name), .disconnected(_, let name): return name
-        default: return nil
-        }
-    }
 }
 
 enum DataLocationLookup {

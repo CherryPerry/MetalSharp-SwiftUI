@@ -40,7 +40,6 @@ struct Variant: Equatable {
     let d3dMetalCacheNativeAvailable: Bool
     let metalReflexAvailable: Bool
     let linuxHostAvailable: Bool
-    let isLinuxHost: Bool
 
     init(status: [String: Any] = [:]) {
         let fex = JSON.string(status, "variant").lowercased() == "fex"
@@ -51,7 +50,6 @@ struct Variant: Equatable {
         d3dMetalCacheNativeAvailable = JSON.bool(status, "d3dmetal_cache_native_available")
         metalReflexAvailable = JSON.bool(status, "metal_reflex_available")
         linuxHostAvailable = fex && JSON.bool(status, "linuxhost_available")
-        isLinuxHost = fex && JSON.bool(status, "linuxhost")
     }
 
     private var lacksD3DMetal: Bool { isFex && !fexHasD3DMetal }

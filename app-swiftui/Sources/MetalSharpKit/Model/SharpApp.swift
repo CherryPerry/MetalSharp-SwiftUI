@@ -5,16 +5,12 @@ struct SharpApp: Identifiable, Hashable {
     var name: String
     var exePath: String
     var installDir: String
-    var cover: String
     var coverPositionX: Double
     var coverPositionY: Double
     var engine: String
     var launchArgs: [String]
     var userLaunchArgs: [String]
     var bottleId: String
-    var installedAt: Int
-    var sizeBytes: Int
-    var adoptedFrom: String
     var windowMode: String
     var gameResolution: String
     var controllerInput: String
@@ -34,7 +30,6 @@ struct SharpApp: Identifiable, Hashable {
             name: JSON.string(value, "name"),
             exePath: JSON.string(value, "exe_path"),
             installDir: JSON.string(value, "install_dir"),
-            cover: JSON.string(value, "cover"),
             coverPositionX: JSON.double(value, "cover_position_x") ?? 50,
             coverPositionY: JSON.double(value, "cover_position_y") ?? 50,
             engine: {
@@ -44,9 +39,6 @@ struct SharpApp: Identifiable, Hashable {
             launchArgs: JSON.strings(value, "launch_args"),
             userLaunchArgs: JSON.strings(value, "user_launch_args"),
             bottleId: JSON.string(value, "bottle_id"),
-            installedAt: JSON.int(value, "installed_at"),
-            sizeBytes: JSON.int(value, "size_bytes"),
-            adoptedFrom: JSON.string(value, "adopted_from"),
             windowMode: JSON.string(value, "window_mode"),
             gameResolution: JSON.string(value, "game_resolution"),
             controllerInput: JSON.string(value, "controller_input")
@@ -66,7 +58,6 @@ struct SharpApp: Identifiable, Hashable {
 struct Bottle: Identifiable, Hashable {
     var id: String
     var health: String
-    var runtimeProfile: String
     var steamAppId: Int
     var gameInstallPath: String
 
@@ -76,7 +67,6 @@ struct Bottle: Identifiable, Hashable {
         return Bottle(
             id: id,
             health: JSON.string(value, "health"),
-            runtimeProfile: JSON.string(value, "runtime_profile"),
             steamAppId: JSON.int(value, "steam_app_id"),
             gameInstallPath: JSON.string(value, "game_install_path")
         )
@@ -149,7 +139,6 @@ struct CrashReport: Identifiable, Hashable {
     var pipeline: String
     var source: String
     var timestamp: String
-    var sizeBytes: Int
     var file: String
 }
 

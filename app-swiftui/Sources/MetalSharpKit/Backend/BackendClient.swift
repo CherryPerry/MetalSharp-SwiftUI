@@ -314,7 +314,6 @@ extension BackendClient {
                 pipeline: JSON.string($0, "pipeline"),
                 source: JSON.string($0, "source"),
                 timestamp: JSON.string($0, "timestamp"),
-                sizeBytes: JSON.int($0, "size_bytes"),
                 file: JSON.string($0, "file")
             )
         }

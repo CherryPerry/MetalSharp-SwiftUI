@@ -67,9 +67,6 @@ struct SharedConfig: Equatable {
     var metalHud = false
     var x87Acceleration = false
     var rayTracing = false
-    var windowMode = "default"
-    var gameResolution = "default"
-    var controllerInput = "off"
 
     init() {}
 
@@ -78,13 +75,6 @@ struct SharedConfig: Equatable {
         metalHud = JSON.bool(value, "metalHud")
         x87Acceleration = JSON.bool(value, "x87Acceleration")
         rayTracing = JSON.bool(value, "rayTracing")
-        func text(_ key: String, _ fallback: String) -> String {
-            let found = JSON.string(value, key)
-            return found.isEmpty ? fallback : found
-        }
-        windowMode = text("windowMode", "default")
-        gameResolution = text("gameResolution", "default")
-        controllerInput = text("controllerInput", "off")
     }
 
     subscript(item: SharedSwitch) -> Bool {
