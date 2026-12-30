@@ -200,7 +200,8 @@ private struct ProgramSettingsForm: View {
         }
         .toolbar {
             ToolbarItemGroup {
-                Button("Tools") { openWindow(id: "program-tools") }
+                Button("Tools", systemImage: "wrench.and.screwdriver") { openWindow(id: "program-tools") }
+                    .help("Tools")
             }
         }
         .confirmRemoval(of: settings, isPresented: $confirmRemove)

@@ -26,7 +26,8 @@ struct LibrarySplitView: View {
                     ProgressView().controlSize(.small)
                     Text("Adding \(name)…")
                 } else if model.page == .windowsPrograms {
-                    Button("Add…") { model.addProgram() }
+                    Button("Add Windows Program", systemImage: "plus") { model.addProgram() }
+                        .help("Add Windows Program")
                 }
                 Button {
                     openWindow(id: "app-settings")

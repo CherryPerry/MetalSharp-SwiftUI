@@ -277,7 +277,7 @@ Data: `GET /sharp-library`, covers `GET /sharp-library/cover?id=`, running `GET 
 
 ```
 ┌──────────────┬──────────────────────────────────────┐
-│ MetalSharp   │  Windows Programs     [Add…]      ⚙  │
+│ MetalSharp   │  Windows Programs              +  ⚙  │
 │              │  Search                               │
 │ ▸ Programs   │                                      │
 │   Logs       │     No Windows programs yet          │
@@ -292,7 +292,7 @@ Data: `GET /sharp-library`, covers `GET /sharp-library/cover?id=`, running `GET 
 
 ```
 ┌──────────────┬────────────────────────────┬──────────────┐
-│ MetalSharp   │ Windows Programs [Add…]    │ Detail       │
+│ MetalSharp   │ Windows Programs      +    │ Detail       │
 │              │ Search                     │              │
 │ ▸ Programs   │ ┌────┐ ┌────┐ ┌────┐      │ Cover        │
 │   Logs       │ │Art │ │Art │ │Art │      │ Name         │
@@ -305,7 +305,7 @@ Data: `GET /sharp-library`, covers `GET /sharp-library/cover?id=`, running `GET 
 └──────────────┴────────────────────────────┴──────────────┘
 ```
 
-Toolbar: Add Windows Program, search, Settings (`Cmd+,`). No runtime toggle, no theme menu, no update chip.
+Toolbar: Add Windows Program (`plus` icon), search, Settings (`Cmd+,`). No runtime toggle, no theme menu, no update chip.
 
 Play: `POST /sharp-library/launch`. If the lane is D3DMetal, follow the current bottle path (`POST /d3dmetal/bottles/status`, then seed/repair/play as the status actions require). Stop: `POST /sharp-library/stop`. Success shows a short banner with the program name. `Cmd+Option+Q` calls `POST /games/force-quit`.
 
@@ -319,7 +319,7 @@ Implement from: `sharp_live::install_exe`. This adds a program to an already set
 
 Implement from: `sharp_tools.rs` rename/cover/bottles, `sharp_live::set_app_cover`, `library_model` save-executable.
 
-Opened from the Program Settings window, on the same `ProgramSettings`, matching [`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs):
+Opened from the `wrench.and.screwdriver` icon in the Program Settings toolbar, on the same `ProgramSettings`, matching [`app-gpui/src/sharp_tools.rs`](app-gpui/src/sharp_tools.rs):
 
 - Rename: `POST /sharp-library/rename`
 - Cover: `POST /sharp-library/set-cover`, framing `POST /sharp-library/set-cover-position` when the drag ends
