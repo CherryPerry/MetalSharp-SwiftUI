@@ -68,9 +68,6 @@ if [ -d "$ICON_SOURCE" ]; then
   install -m 0644 "$ICON_OUTPUT/Assets.car" "$RESOURCES/Assets.car"
   install -m 0644 "$ICON_OUTPUT/$ICON_NAME.icns" "$RESOURCES/$ICON_NAME.icns"
 fi
-if [ -f "$ASSET_DIR/metalsharp-logo.png" ]; then
-  install -m 0644 "$ASSET_DIR/metalsharp-logo.png" "$RESOURCES/metalsharp-logo.png"
-fi
 if [ -f "$ASSET_DIR/settings-locales.json" ]; then
   install -m 0644 "$ASSET_DIR/settings-locales.json" "$RESOURCES/settings-locales.json"
 fi
@@ -91,7 +88,7 @@ fi
 cp -R "$ROOT/LICENSES/." "$RESOURCES/LICENSES/"
 
 if [ -d "$ROOT/app/tools" ]; then
-  for tool in zstd unzstd wrestool icotool unar lsar; do
+  for tool in zstd unzstd wrestool icotool; do
     if [ -x "$ROOT/app/tools/$tool" ]; then
       install -m 0755 "$ROOT/app/tools/$tool" "$RESOURCES/tools/$tool"
     fi
