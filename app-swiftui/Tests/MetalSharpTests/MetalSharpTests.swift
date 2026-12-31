@@ -268,7 +268,7 @@ final class MetalSharpTests: XCTestCase {
         try #"{"hidden":["windows:a"],"showHidden":true}"#.write(to: UIState.path(home: home), atomically: true, encoding: .utf8)
         XCTAssertEqual(UIState.load(home: home), UIState(hidden: ["windows:a"], showHidden: true))
 
-        let state = UIState(hidden: ["windows:b", "windows:c"], showHidden: false)
+        let state = UIState(hidden: ["windows:b", "windows:c"], showHidden: false, selectedId: "b")
         state.save(home: home)
         XCTAssertEqual(UIState.load(home: home), state)
     }

@@ -10,7 +10,12 @@ final class AppModel: ObservableObject {
     @Published private(set) var bottles: [Bottle] = []
     @Published private(set) var running: [String: Int] = [:]
     @Published private(set) var covers: [String: NSImage] = [:]
-    @Published var selectedId: String?
+    @Published var selectedId: String? {
+        didSet {
+            guard selectedId != oldValue else { return }
+            saveUIState()
+        }
+    }
     @Published var banner: String?
     @Published var errorBanner: String?
     /// The file being added to the library.
@@ -74,6 +79,7 @@ final class AppModel: ObservableObject {
         let state = UIState.load(home: next.home)
         hidden = state.hidden
         showHidden = state.showHidden
+        selectedId = state.selectedId
         Task { await refreshLibrary(reportErrors: true) }
     }
 
@@ -273,16 +279,19 @@ final class AppModel: ObservableObject {
     func isHidden(_ app: SharpApp) -> Bool { hidden.contains(app.hideKey) }
 
     func setHidden(_ app: SharpApp, _ hide: Bool) {
-        guard let home else { return }
+        guard home != nil else { return }
         if hide { hidden.insert(app.hideKey) } else { hidden.remove(app.hideKey) }
-        UIState(hidden: hidden, showHidden: showHidden).save(home: home)
+        saveUIState()
     }
 
     func setShowHidden(_ value: Bool) {
         showHidden = value
-        if let home {
-            UIState(hidden: hidden, showHidden: showHidden).save(home: home)
-        }
+        saveUIState()
+    }
+
+    private func saveUIState() {
+        guard let home else { return }
+        UIState(hidden: hidden, showHidden: showHidden, selectedId: selectedId).save(home: home)
     }
 
     // MARK: Logs
