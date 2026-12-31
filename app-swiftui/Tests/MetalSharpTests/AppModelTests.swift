@@ -79,6 +79,27 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(model.isHidden(app))
     }
 
+    func testLastSelectedProgramPersistsAndRestores() async {
+        model.selectedId = "b"
+        XCTAssertEqual(UIState.load(home: fixture.home).selectedId, "b")
+
+        model.quit()
+        model = AppModel(session: fixture.session())
+        model.start()
+        await eventually("library") { self.model.apps.count == 2 }
+        XCTAssertEqual(model.selectedId, "b")
+        XCTAssertEqual(model.selected?.id, "b")
+    }
+
+    func testMissingSavedSelectionFallsBackToFirstProgram() async {
+        UIState(selectedId: "gone").save(home: fixture.home)
+        model.quit()
+        model = AppModel(session: fixture.session())
+        model.start()
+        await eventually("library") { self.model.apps.count == 2 }
+        XCTAssertEqual(model.selectedId, "a")
+    }
+
     func testFailedForceQuitIsShown() async {
         backend.fail("POST /games/force-quit")
         model.forceQuitGames()

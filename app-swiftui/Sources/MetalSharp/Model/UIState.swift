@@ -3,6 +3,7 @@ import Foundation
 struct UIState: Codable, Equatable {
     var hidden: Set<String> = []
     var showHidden = false
+    var selectedId: String? = nil
 
     static func path(home: URL) -> URL {
         home.appending(path: "swiftui-ui-state.json")
