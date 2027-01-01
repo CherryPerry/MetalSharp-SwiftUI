@@ -1,9 +1,10 @@
 import Foundation
+import Synchronization
 import XCTest
 @testable import MetalSharp
 
 /// An in-memory backend. Routes without a handler answer `{"ok": true}`.
-final class FakeBackend: BackendTransport, @unchecked Sendable {
+final class FakeBackend: BackendTransport, Sendable {
     struct Call {
         var method: String
         var path: String
@@ -16,20 +17,23 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
 
     typealias Handler = (Call) throws -> [String: Any]
 
-    private let lock = NSLock()
-    private var handlers: [String: Handler] = [:]
-    private var recorded: [Call] = []
-    private var raw: [String: BackendResponse] = [:]
-    private var held: [String: [CheckedContinuation<Void, Never>]] = [:]
+    private struct State: @unchecked Sendable {
+        var handlers: [String: Handler] = [:]
+        var recorded: [Call] = []
+        var raw: [String: BackendResponse] = [:]
+        var held: [String: [CheckedContinuation<Void, Never>]] = [:]
+    }
+
+    private let state = Mutex(State())
 
     var client: BackendClient { BackendClient(transport: self) }
 
-    var calls: [Call] { lock.withLock { recorded } }
+    var calls: [Call] { state.withLock { $0.recorded } }
 
     func calls(_ route: String) -> [Call] { calls.filter { $0.route == route } }
 
     func on(_ route: String, _ handler: @escaping Handler) {
-        lock.withLock { handlers[route] = handler }
+        state.withLock { $0.handlers[route] = handler }
     }
 
     func reply(_ route: String, _ fields: [String: Any] = [:]) {
@@ -49,14 +53,14 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
     }
 
     func respond(_ route: String, status: Int, data: Data) {
-        lock.withLock { raw[route] = BackendResponse(status: status, body: data) }
+        state.withLock { $0.raw[route] = BackendResponse(status: status, body: data) }
     }
 
     /// Keeps requests to `route` waiting until `release`.
-    func hold(_ route: String) { lock.withLock { held[route] = [] } }
+    func hold(_ route: String) { state.withLock { $0.held[route] = [] } }
 
     func release(_ route: String) {
-        let waiting = lock.withLock { held.removeValue(forKey: route) } ?? []
+        let waiting = state.withLock { $0.held.removeValue(forKey: route) } ?? []
         waiting.forEach { $0.resume() }
     }
 
@@ -69,16 +73,16 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
             timeout: request.timeout
         )
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            let waiting = lock.withLock {
-                recorded.append(call)
-                guard held[call.route] != nil else { return false }
-                held[call.route]?.append(continuation)
+            let waiting = state.withLock { current in
+                current.recorded.append(call)
+                guard current.held[call.route] != nil else { return false }
+                current.held[call.route]?.append(continuation)
                 return true
             }
             if !waiting { continuation.resume() }
         }
-        if let response = lock.withLock({ raw[call.route] }) { return response }
-        let handler = lock.withLock { handlers[call.route] }
+        if let response = state.withLock({ $0.raw[call.route] }) { return response }
+        let handler = state.withLock { $0.handlers[call.route] }
         let reply = try handler?(call) ?? ["ok": true]
         return BackendResponse(status: 200, body: try JSONSerialization.data(withJSONObject: reply))
     }
@@ -115,9 +119,9 @@ func program(_ id: String, _ fields: [String: Any] = [:]) -> SharpApp {
 
 @MainActor
 func eventually(_ what: String = "condition", file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool) async {
-    let deadline = Date().addingTimeInterval(5)
+    let deadline = ContinuousClock.now + .seconds(5)
     while !condition() {
-        if Date() > deadline {
+        if ContinuousClock.now > deadline {
             XCTFail("Timed out waiting for \(what)", file: file, line: line)
             return
         }
@@ -125,36 +129,54 @@ func eventually(_ what: String = "condition", file: StaticString = #filePath, li
     }
 }
 
-final class FakeHost: RunningBackend, @unchecked Sendable {
+final class FakeHost: RunningBackend, Sendable {
     let client: BackendClient
     let variant: Variant
-    private let lock = NSLock()
-    private var stopped = false
+    private let stopped = Mutex(false)
 
     init(_ backend: FakeBackend, variant: Variant = Variant()) {
         client = backend.client
         self.variant = variant
     }
 
-    var isRunning: Bool { lock.withLock { !stopped } }
-    func stop() { lock.withLock { stopped = true } }
+    var isRunning: Bool { stopped.withLock { !$0 } }
+    func stop() { stopped.withLock { $0 = true } }
     func terminateDetached() { stop() }
 }
 
 /// A temp user home with a `.metalsharp` folder and fake backends started in it.
-final class SessionFixture: @unchecked Sendable {
+final class SessionFixture: Sendable {
     let backend = FakeBackend()
     let userHome = FileManager.default.temporaryDirectory.appending(path: "ms-session-\(UUID().uuidString)")
     var home: URL { userHome.appending(path: ".metalsharp") }
-    var validation = false
-    var startError: Error?
-    var variant = Variant()
-    private let lock = NSLock()
-    private var started: [FakeHost] = []
-    private var wineStops = 0
 
-    var hosts: [FakeHost] { lock.withLock { started } }
-    var wineStopped: Int { lock.withLock { wineStops } }
+    private struct State: @unchecked Sendable {
+        var validation = false
+        var startError: Error?
+        var variant = Variant()
+        var started: [FakeHost] = []
+        var wineStops = 0
+    }
+
+    private let state = Mutex(State())
+
+    var validation: Bool {
+        get { state.withLock { $0.validation } }
+        set { state.withLock { $0.validation = newValue } }
+    }
+
+    var startError: Error? {
+        get { state.withLock { $0.startError } }
+        set { state.withLock { $0.startError = newValue } }
+    }
+
+    var variant: Variant {
+        get { state.withLock { $0.variant } }
+        set { state.withLock { $0.variant = newValue } }
+    }
+
+    var hosts: [FakeHost] { state.withLock { $0.started } }
+    var wineStopped: Int { state.withLock { $0.wineStops } }
 
     init(setupDone: Bool = true) {
         try? FileManager.default.createDirectory(at: userHome, withIntermediateDirectories: true)
@@ -176,10 +198,10 @@ final class SessionFixture: @unchecked Sendable {
             start: { _, _ in
                 if let error = self.startError { throw error }
                 let host = FakeHost(self.backend, variant: self.variant)
-                self.lock.withLock { self.started.append(host) }
+                self.state.withLock { $0.started.append(host) }
                 return host
             },
-            stopWine: { _ in self.lock.withLock { self.wineStops += 1 } }
+            stopWine: { _ in self.state.withLock { $0.wineStops += 1 } }
         ))
     }
 }

@@ -112,6 +112,21 @@ final class BackendSessionTests: XCTestCase {
         XCTAssertNotEqual(session.phase, .ready)
     }
 
+    func testRestartDuringStartupDoesNotSpawnDuplicate() async {
+        let fixture = SessionFixture()
+        fixture.backend.hold("GET /setup/state")
+        let session = fixture.session()
+        session.start()
+        await eventually("setup check") { !fixture.backend.calls.isEmpty }
+        session.restart()
+        XCTAssertEqual(fixture.hosts.count, 1)
+        fixture.backend.release("GET /setup/state")
+        await eventually("ready") { session.phase == .ready }
+        XCTAssertEqual(fixture.hosts.count, 1)
+        XCTAssertEqual(session.phase, .ready)
+        XCTAssertEqual(fixture.hosts.map(\.isRunning), [true])
+    }
+
     func testHostConfigReadsGivenEnvironment() throws {
         let config = try HostConfig.fromEnvironment(
             validation: true,
