@@ -1,8 +1,15 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct LibrarySplitView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @State private var pickingInstaller = false
+
+    private var installerTypes: [UTType] {
+        let types = ["exe", "msi"].compactMap { UTType(filenameExtension: $0) }
+        return types.isEmpty ? [.item] : types
+    }
 
     var body: some View {
         @Bindable var model = model
@@ -20,7 +27,7 @@ struct LibrarySplitView: View {
             case .logs:
                 LogsView()
             default:
-                WindowsProgramsView()
+                WindowsProgramsView(addProgram: { pickingInstaller = true })
             }
         }
         .toolbar {
@@ -29,14 +36,23 @@ struct LibrarySplitView: View {
                     ProgressView().controlSize(.small)
                     Text("Adding \(name)…")
                 } else if model.page == .windowsPrograms {
-                    Button("Add Windows Program", systemImage: "plus") { model.addProgram() }
+                    Button("Add Windows Program", systemImage: "plus") { pickingInstaller = true }
                         .help("Add Windows Program")
                 }
                 Button {
-                    openWindow(id: "app-settings")
+                    openWindow(id: SceneID.appSettings)
                 } label: {
-                    Image(systemName: "gearshape")
+                    Label("Settings", systemImage: "gearshape")
                 }
+                .help("Settings")
+            }
+        }
+        .fileImporter(isPresented: $pickingInstaller, allowedContentTypes: installerTypes) { result in
+            guard case .success(let url) = result else { return }
+            Task {
+                let accessed = url.startAccessingSecurityScopedResource()
+                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                await model.install(url)
             }
         }
     }

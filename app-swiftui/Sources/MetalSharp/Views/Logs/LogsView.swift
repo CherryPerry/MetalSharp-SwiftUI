@@ -2,20 +2,20 @@ import SwiftUI
 
 struct LogsView: View {
     @Environment(AppModel.self) private var model
-    @State private var logsTab = 0
+    @State private var tab: LogsTab = .live
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("Logs", selection: $logsTab) {
-                Text("Live").tag(0)
-                Text("Crash Reports").tag(1)
-                Text("Log Files").tag(2)
+            Picker("Logs", selection: $tab) {
+                ForEach(LogsTab.allCases) { item in
+                    Text(item.rawValue).tag(item)
+                }
             }
             .pickerStyle(.segmented)
             .padding(.horizontal)
 
-            switch logsTab {
-            case 1:
+            switch tab {
+            case .crashes:
                 List(model.crashes) { crash in
                     VStack(alignment: .leading) {
                         Text(crash.name)
@@ -24,20 +24,27 @@ struct LogsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-            case 2:
+                .textSelection(.enabled)
+            case .files:
                 List(model.logFiles) { file in
                     DisclosureGroup(file.name) {
                         Text(file.lines.joined(separator: "\n"))
                             .font(.system(.caption, design: .monospaced))
                     }
                 }
-            default:
+                .textSelection(.enabled)
+            case .live:
                 ScrollView {
-                    Text(model.liveLines.joined(separator: "\n"))
-                        .font(.system(.body, design: .monospaced))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(model.liveLines.enumerated()), id: \.offset) { _, line in
+                            Text(line)
+                                .font(.system(.body, design: .monospaced))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .padding()
                 }
+                .textSelection(.enabled)
             }
 
             HStack {
@@ -47,7 +54,7 @@ struct LogsView: View {
                     }
                 }
                 Button("Copy") {
-                    HostActions.copy(model.liveLines.joined(separator: "\n"))
+                    HostActions.copy(copyText)
                 }
             }
             .padding()
@@ -60,4 +67,26 @@ struct LogsView: View {
             }
         }
     }
+
+    private var copyText: String {
+        switch tab {
+        case .live:
+            return model.liveLines.joined(separator: "\n")
+        case .crashes:
+            return model.crashes.map { crash in
+                "\(crash.name)\n\(crash.timestamp)  \(crash.pipeline)  \(crash.source)"
+            }.joined(separator: "\n\n")
+        case .files:
+            return model.logFiles.map { file in
+                "\(file.name)\n\(file.lines.joined(separator: "\n"))"
+            }.joined(separator: "\n\n")
+        }
+    }
+}
+
+private enum LogsTab: String, CaseIterable, Identifiable {
+    case live = "Live"
+    case crashes = "Crash Reports"
+    case files = "Log Files"
+    var id: String { rawValue }
 }

@@ -6,7 +6,7 @@ struct ProcessManagerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                metric("FPS", model.processSample?.fps.map { String(Int($0.rounded())) })
+                metric("FPS", model.processSample?.fps.map { $0.formatted(.number.precision(.fractionLength(0))) })
                 metric("GPU", model.processSample?.gpuMemUsedBytes.map { $0.formatted(.byteCount(style: .memory)) })
                 metric("RAM", model.processSample.map { $0.ramUsedBytes.formatted(.byteCount(style: .memory)) })
             }

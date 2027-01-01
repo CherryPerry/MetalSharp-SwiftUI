@@ -2,12 +2,12 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var pane = "General"
+    @State private var pane: SettingsPane = .general
 
     var body: some View {
         NavigationSplitView {
-            List(["General", "Storage", "Advanced"], id: \.self, selection: $pane) { item in
-                Label(item, systemImage: settingsIcon(item))
+            List(SettingsPane.allCases, selection: $pane) { item in
+                Label(item.rawValue, systemImage: item.systemImage)
                     .tag(item)
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180)
@@ -16,7 +16,7 @@ struct SettingsView: View {
             Form {
                 Section {
                     switch pane {
-                    case "Storage":
+                    case .storage:
                         LabeledContent {
                             HStack {
                                 Button(SettingsCopy.settings("ui.settings.openData")) {
@@ -41,7 +41,7 @@ struct SettingsView: View {
                                 SettingLabel(title: "\(row.name) Cache", description: SettingsCopy.text(row.description))
                             }
                         }
-                    case "Advanced":
+                    case .advanced:
                         LabeledContent {
                             Text(model.backendAlive ? SettingsCopy.settings("ui.settings.connected") : SettingsCopy.settings("ui.settings.offline"))
                         } label: {
@@ -66,7 +66,7 @@ struct SettingsView: View {
                                 description: SettingsCopy.settings("ui.settingsDesc.forceKill")
                             )
                         }
-                    default:
+                    case .general:
                         Toggle(isOn: Binding(
                             get: { model.showHidden },
                             set: { model.setShowHidden($0) }
@@ -88,11 +88,11 @@ struct SettingsView: View {
                         }
                     }
                 } header: {
-                    Text(categoryDescription(pane)).font(.subheadline).foregroundStyle(.secondary)
+                    Text(pane.description).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(pane)
+            .navigationTitle(pane.rawValue)
             .task { await model.loadSettingsCaches() }
         }
         .task {
@@ -100,14 +100,6 @@ struct SettingsView: View {
                 model.checkBackend()
                 try? await Task.sleep(for: .seconds(2))
             }
-        }
-    }
-
-    private func settingsIcon(_ pane: String) -> String {
-        switch pane {
-        case "Storage": return "internaldrive"
-        case "Advanced": return "wrench.and.screwdriver"
-        default: return "gearshape"
         }
     }
 
@@ -121,12 +113,27 @@ struct SettingsView: View {
         let present = model.cacheLanes
         return rows.filter { present.isEmpty || present.contains($0.0) }.map { ($0.0, $0.1, $0.2) }
     }
+}
 
-    private func categoryDescription(_ pane: String) -> String {
-        switch pane {
-        case "Storage": return SettingsCopy.settings("settings.category_storage_desc")
-        case "Advanced": return SettingsCopy.settings("settings.category_advanced_desc")
-        default: return SettingsCopy.settings("settings.category_general_desc")
+private enum SettingsPane: String, CaseIterable, Identifiable {
+    case general = "General"
+    case storage = "Storage"
+    case advanced = "Advanced"
+    var id: String { rawValue }
+
+    var systemImage: String {
+        switch self {
+        case .general: return "gearshape"
+        case .storage: return "internaldrive"
+        case .advanced: return "wrench.and.screwdriver"
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .general: return SettingsCopy.settings("settings.category_general_desc")
+        case .storage: return SettingsCopy.settings("settings.category_storage_desc")
+        case .advanced: return SettingsCopy.settings("settings.category_advanced_desc")
         }
     }
 }

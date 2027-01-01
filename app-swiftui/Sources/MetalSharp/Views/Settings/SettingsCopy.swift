@@ -2,12 +2,11 @@ import Foundation
 import SwiftUI
 
 enum SettingsCopy {
-    private static let english = read([String: String].self, named: "locales/en.json") ?? [:]
-    private static let settingsEnglish = read([String: [String: String]].self, named: "settings-locales.json")?["en"] ?? [:]
+    private static let settingsEnglish = readSettingsEnglish()
 
-    /// English text from the original GPUI locale file. The key is the English source string.
+    /// English source text. This launcher is English-only, so the key is the displayed string.
     static func text(_ englishKey: String) -> String {
-        collapse(english[englishKey] ?? englishKey)
+        collapse(englishKey)
     }
 
     /// English text from the original Settings locale file.
@@ -27,14 +26,14 @@ enum SettingsCopy {
         }
     }
 
-    private static func read<T: Decodable>(_ type: T.Type, named relative: String) -> T? {
-        for url in candidateURLs(relative) {
+    private static func readSettingsEnglish() -> [String: String] {
+        for url in candidateURLs("settings-locales.json") {
             guard let data = try? Data(contentsOf: url), !data.isEmpty,
-                  let value = try? JSONDecoder().decode(T.self, from: data)
+                  let value = try? JSONDecoder().decode([String: [String: String]].self, from: data)
             else { continue }
-            return value
+            return value["en"] ?? [:]
         }
-        return nil
+        return [:]
     }
 
     private static func candidateURLs(_ relative: String) -> [URL] {

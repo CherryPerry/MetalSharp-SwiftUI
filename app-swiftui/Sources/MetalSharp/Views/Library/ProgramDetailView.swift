@@ -25,7 +25,7 @@ struct ProgramDetailView: View {
             }
             Button("Settings") {
                 model.openSettings(for: app)
-                openWindow(id: "program-settings")
+                openWindow(id: SceneID.programSettings)
             }
             Spacer()
         }

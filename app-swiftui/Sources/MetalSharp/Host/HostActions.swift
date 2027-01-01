@@ -1,6 +1,5 @@
 import AppKit
 import Foundation
-import UniformTypeIdentifiers
 
 enum HostActions {
     static func openFolder(_ path: URL) {
@@ -21,17 +20,5 @@ enum HostActions {
     static func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-    }
-
-    @MainActor
-    static func pickFile(title: String, extensions: [String]) -> URL? {
-        let panel = NSOpenPanel()
-        panel.title = title
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
-        panel.allowsOtherFileTypes = true
-        return panel.runModal() == .OK ? panel.url : nil
     }
 }

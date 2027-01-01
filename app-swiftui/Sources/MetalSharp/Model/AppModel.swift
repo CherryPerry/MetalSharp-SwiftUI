@@ -154,13 +154,6 @@ final class AppModel {
         }
     }
 
-    func addProgram() {
-        guard client != nil, addingName == nil,
-              let url = HostActions.pickFile(title: "Windows installer", extensions: ["exe", "msi"])
-        else { return }
-        Task { await install(url) }
-    }
-
     func install(_ url: URL) async {
         guard let client, addingName == nil else { return }
         addingName = url.lastPathComponent

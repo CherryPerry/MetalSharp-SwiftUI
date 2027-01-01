@@ -1,13 +1,20 @@
 import AppKit
 import SwiftUI
 
+enum SceneID {
+    static let main = "main"
+    static let appSettings = "app-settings"
+    static let programSettings = "program-settings"
+    static let programDiagnostics = "program-diagnostics"
+}
+
 @main
 struct MetalSharpApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     private var model: AppModel { delegate.model }
 
     var body: some Scene {
-        Window("MetalSharp", id: "main") {
+        Window("MetalSharp", id: SceneID.main) {
             RootView()
                 .environment(model)
                 .frame(minWidth: 720, minHeight: 640)
@@ -15,27 +22,21 @@ struct MetalSharpApp: App {
         }
         .defaultSize(width: 1100, height: 720)
 
-        Window("Settings", id: "app-settings") {
+        Window("Settings", id: SceneID.appSettings) {
             SettingsView()
                 .environment(model)
                 .frame(minWidth: 720, minHeight: 480)
         }
         .defaultSize(width: 780, height: 560)
 
-        Window("Program Settings", id: "program-settings") {
+        Window("Program Settings", id: SceneID.programSettings) {
             ProgramSettingsView()
                 .environment(model)
                 .frame(minWidth: 720, minHeight: 480)
         }
         .defaultSize(width: 780, height: 560)
 
-        Window("Tools", id: "program-tools") {
-            ProgramToolsView()
-                .environment(model)
-        }
-        .defaultSize(width: 460, height: 620)
-
-        Window("Logs and crash reports", id: "program-diagnostics") {
+        Window("Logs and crash reports", id: SceneID.programDiagnostics) {
             DiagnosticsView()
                 .environment(model)
         }
@@ -61,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 /// Quits the app when its main window closes, even with other windows open.
 private struct MainWindowCloseWatcher: NSViewRepresentable {
     final class Watcher: NSView {
-        private var observer: NSObjectProtocol?
+        nonisolated(unsafe) private var observer: NSObjectProtocol?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -71,6 +72,10 @@ private struct MainWindowCloseWatcher: NSViewRepresentable {
             observer = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
                 DispatchQueue.main.async { NSApplication.shared.terminate(nil) }
             }
+        }
+
+        deinit {
+            if let observer { NotificationCenter.default.removeObserver(observer) }
         }
     }
 

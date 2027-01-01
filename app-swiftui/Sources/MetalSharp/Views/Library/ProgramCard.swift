@@ -22,5 +22,6 @@ struct ProgramCard: View {
         .padding(8)
         .background(model.selectedId == app.id ? Color.accentColor.opacity(0.12) : Color.clear)
         .clipShape(RoundedRectangle(cornerRadius: 10))
+        .contentShape(RoundedRectangle(cornerRadius: 10))
     }
 }

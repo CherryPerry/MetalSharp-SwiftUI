@@ -251,6 +251,13 @@ final class MetalSharpTests: XCTestCase {
         )
     }
 
+    func testSettingsCopyCollapsesWhitespace() {
+        XCTAssertEqual(
+            SettingsCopy.text("Shared-memory  synchronization,\nfaster   than Wine's own."),
+            "Shared-memory synchronization, faster than Wine's own."
+        )
+    }
+
     func testProcessSampleDecodesHelperOutput() throws {
         let json = #"""
         {"ok":true,"cpu_percent":12.5,"ram_used_bytes":8589934592,"cpu_temp_c":null,"gpu_mem_used_bytes":1048576,
