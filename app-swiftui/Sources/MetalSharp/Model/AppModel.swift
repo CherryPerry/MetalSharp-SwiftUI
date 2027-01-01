@@ -1,36 +1,41 @@
 import AppKit
-import Combine
 import Foundation
+import Observation
+
+struct BannerMessage: Identifiable, Equatable, Sendable {
+    let id = UUID()
+    var text: String
+    var isError = false
+}
 
 @MainActor
-final class AppModel: ObservableObject {
-    @Published private(set) var phase: BootPhase = .starting
-    @Published var page: LibraryPage = .windowsPrograms
-    @Published private(set) var apps: [SharpApp] = []
-    @Published private(set) var bottles: [Bottle] = []
-    @Published private(set) var running: [String: Int] = [:]
-    @Published private(set) var covers: [String: NSImage] = [:]
-    @Published var selectedId: String? {
+@Observable
+final class AppModel {
+    var page: LibraryPage = .windowsPrograms
+    private(set) var apps: [SharpApp] = []
+    private(set) var bottles: [Bottle] = []
+    private(set) var running: [String: Int] = [:]
+    private(set) var covers: [String: NSImage] = [:]
+    var selectedId: String? {
         didSet {
             guard selectedId != oldValue else { return }
             saveUIState()
         }
     }
-    @Published var banner: String?
-    @Published var errorBanner: String?
+    var banner: BannerMessage?
     /// The file being added to the library.
-    @Published private(set) var addingName: String?
-    @Published private(set) var diagnosticLines: [String] = []
-    @Published private(set) var settings: ProgramSettings?
-    @Published private(set) var liveLines: [String] = []
-    @Published private(set) var crashes: [CrashReport] = []
-    @Published private(set) var logFiles: [LogFile] = []
-    @Published var logsTab = 0
-    @Published private(set) var hidden: Set<String> = []
-    @Published private(set) var showHidden = false
-    @Published private(set) var cacheLanes: Set<String> = []
-    @Published private(set) var processSample: ProcessSample?
-    @Published private(set) var backendAlive = false
+    private(set) var addingName: String?
+    private(set) var diagnosticLines: [String] = []
+    private(set) var settings: ProgramSettings?
+    private(set) var liveLines: [String] = []
+    private(set) var crashes: [CrashReport] = []
+    private(set) var logFiles: [LogFile] = []
+    private(set) var hidden: Set<String> = []
+    private(set) var showHidden = false
+    private(set) var cacheLanes: Set<String> = []
+    private(set) var processSample: ProcessSample?
+    private(set) var backendAlive = false
+    private(set) var visibleApps: [SharpApp] = []
 
     private let session: BackendSession
     private var backend: ReadyBackend?
@@ -39,27 +44,22 @@ final class AppModel: ObservableObject {
     private var refreshCount = 0
     private var liveTotal = 0
     private var pollingRunning = false
-    private var phaseWatch: AnyCancellable?
+    private var coverTask: Task<Void, Never>?
+    private var uiStateSaveTask: Task<Void, Never>?
+    private static let maxLiveLines = 5_000
 
     init(session: BackendSession? = nil) {
         let session = session ?? BackendSession()
         self.session = session
-        phaseWatch = session.$phase.sink { [weak self] in self?.phase = $0 }
         session.onChange = { [weak self] in self?.attach($0) }
     }
 
+    var phase: BootPhase { session.phase }
     var home: URL? { backend?.home }
     var variant: Variant { backend?.variant ?? Variant() }
     private var client: BackendClient? { backend?.client }
 
-    var selected: SharpApp? { apps.first { $0.id == selectedId } }
-
-    var visibleApps: [SharpApp] {
-        apps.filter { app in
-            showHidden || !hidden.contains(app.hideKey)
-        }
-        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-    }
+    var selected: SharpApp? { visibleApps.first { $0.id == selectedId } }
 
     func start() { session.start() }
 
@@ -69,9 +69,14 @@ final class AppModel: ObservableObject {
 
     func checkBackend() { backendAlive = session.isAlive }
 
+    func waitForUIStateSave() async { await uiStateSaveTask?.value }
+
     private func attach(_ next: ReadyBackend?) {
         generation += 1
         pollingRunning = false
+        coverTask?.cancel()
+        coverTask = nil
+        settings?.cancel()
         settings = nil
         backend = next
         backendAlive = next != nil
@@ -80,6 +85,7 @@ final class AppModel: ObservableObject {
         hidden = state.hidden
         showHidden = state.showHidden
         selectedId = state.selectedId
+        updateVisibleApps()
         Task { await refreshLibrary(reportErrors: true) }
     }
 
@@ -96,19 +102,22 @@ final class AppModel: ObservableObject {
             let loadedBottles = await bottlesReply
             guard started == generation, ticket == refreshCount else { return }
             apps = loaded
+            updateVisibleApps()
             if let loadedBottles { bottles = loadedBottles }
-            if selected == nil { selectedId = loaded.first?.id }
+            if selected == nil { selectedId = visibleApps.first?.id }
             if let settings {
                 if let app = loaded.first(where: { $0.id == settings.id }) {
                     settings.update(app)
                 } else {
+                    settings.cancel()
                     self.settings = nil
                 }
             }
-            Task { await loadCovers(loaded, client: client, generation: started) }
+            coverTask?.cancel()
+            coverTask = Task { await loadCovers(loaded, client: client, generation: started) }
         } catch {
             if reportErrors && started == generation {
-                errorBanner = error.message(or: "Could not load Windows Programs")
+                banner = BannerMessage(text: error.message(or: "Could not load Windows Programs"), isError: true)
             }
         }
     }
@@ -127,10 +136,21 @@ final class AppModel: ObservableObject {
     }
 
     private func loadCovers(_ apps: [SharpApp], client: BackendClient, generation started: Int) async {
-        for app in apps {
-            guard let data = await client.cover(of: app.id), let image = NSImage(data: data) else { continue }
-            guard started == generation else { return }
-            covers[app.id] = image
+        let missing = apps.filter { covers[$0.id] == nil }
+        await withTaskGroup(of: (String, Data?).self) { group in
+            for app in missing {
+                let id = app.id
+                group.addTask { (id, await client.cover(of: id)) }
+            }
+            for await (id, data) in group {
+                guard started == generation, !Task.isCancelled else {
+                    group.cancelAll()
+                    return
+                }
+                if let data, let image = NSImage(data: data) {
+                    covers[id] = image
+                }
+            }
         }
     }
 
@@ -147,11 +167,11 @@ final class AppModel: ObservableObject {
         defer { addingName = nil }
         do {
             let app = try await client.install(url)
-            banner = "Added \(app.name)"
+            banner = BannerMessage(text: "Added \(app.name)")
             Task { await refreshLibrary() }
             if app.installerLike { play(app) }
         } catch {
-            errorBanner = error.message(or: "Failed to install")
+            banner = BannerMessage(text: error.message(or: "Failed to install"), isError: true)
         }
     }
 
@@ -160,24 +180,25 @@ final class AppModel: ObservableObject {
     func play(_ app: SharpApp) {
         guard let backend else { return }
         let client = backend.client
-        banner = "Launching \(app.name)…"
+        banner = BannerMessage(text: "Launching \(app.name)…")
         let nativeD3DMetal = backend.variant.isFex && backend.variant.fexHasD3DMetal
         if app.engine == "d3dmetal", !nativeD3DMetal, let bottle = bottle(for: app), bottle.steamAppId != 0 {
             Task {
                 do {
                     guard try await client.isD3DMetalReady(bottle) else {
-                        banner = nil
-                        errorBanner = backend.variant.isFex
-                            ? "GPTK (Rosetta) bottle is not ready; install Rosetta, seed VC runtime DLLs and seed prefix first"
-                            : "D3DMetal bottle is not ready; seed VC runtime DLLs and seed prefix first"
+                        banner = BannerMessage(
+                            text: backend.variant.isFex
+                                ? "GPTK (Rosetta) bottle is not ready; install Rosetta, seed VC runtime DLLs and seed prefix first"
+                                : "D3DMetal bottle is not ready; seed VC runtime DLLs and seed prefix first",
+                            isError: true
+                        )
                         return
                     }
                     try await client.runD3DMetal(.play, bottle: bottle, app: app)
-                    banner = "Launched \(app.name)"
+                    banner = BannerMessage(text: "Launched \(app.name)")
                     await refreshRunning()
                 } catch {
-                    banner = nil
-                    errorBanner = error.message(or: "Failed to launch \(app.name)")
+                    banner = BannerMessage(text: error.message(or: "Failed to launch \(app.name)"), isError: true)
                 }
             }
             return
@@ -186,13 +207,12 @@ final class AppModel: ObservableObject {
             do {
                 let outcome = try await client.launch(app)
                 running[app.id] = outcome.pid
-                banner = outcome.warnings.first.map { "Launched \(app.name): \($0)" } ?? "Launched \(app.name)"
+                banner = BannerMessage(text: outcome.warnings.first.map { "Launched \(app.name): \($0)" } ?? "Launched \(app.name)")
                 if outcome.installingWebView2 {
-                    banner = "Installing Microsoft Edge WebView2 for \(app.name). This happens once and takes about a minute."
+                    banner = BannerMessage(text: "Installing Microsoft Edge WebView2 for \(app.name). This happens once and takes about a minute.")
                 }
             } catch {
-                banner = nil
-                errorBanner = error.message(or: "Failed to launch \(app.name)")
+                banner = BannerMessage(text: error.message(or: "Failed to launch \(app.name)"), isError: true)
             }
         }
     }
@@ -203,9 +223,9 @@ final class AppModel: ObservableObject {
             do {
                 try await client.stop(app.id)
                 running.removeValue(forKey: app.id)
-                banner = "Closed \(app.name)"
+                banner = BannerMessage(text: "Closed \(app.name)")
             } catch {
-                errorBanner = error.message(or: "Could not close \(app.name)")
+                banner = BannerMessage(text: error.message(or: "Could not close \(app.name)"), isError: true)
                 await refreshRunning()
             }
         }
@@ -216,10 +236,10 @@ final class AppModel: ObservableObject {
         Task {
             do {
                 try await client.setEngine(lane, for: app.id)
-                banner = "Graphics backend updated"
+                banner = BannerMessage(text: "Graphics backend updated")
                 await refreshLibrary()
             } catch {
-                errorBanner = error.message(or: "Request failed")
+                banner = BannerMessage(text: error.message(or: "Request failed"), isError: true)
             }
         }
     }
@@ -262,6 +282,7 @@ final class AppModel: ObservableObject {
     /// Pins the settings windows to `app` until settings are opened for another program.
     func openSettings(for app: SharpApp) {
         guard let backend, settings?.id != app.id else { return }
+        settings?.cancel()
         let opened = ProgramSettings(app: app, client: backend.client, variant: backend.variant, library: self)
         settings = opened
         Task { await opened.load() }
@@ -281,17 +302,31 @@ final class AppModel: ObservableObject {
     func setHidden(_ app: SharpApp, _ hide: Bool) {
         guard home != nil else { return }
         if hide { hidden.insert(app.hideKey) } else { hidden.remove(app.hideKey) }
+        updateVisibleApps()
         saveUIState()
     }
 
     func setShowHidden(_ value: Bool) {
         showHidden = value
+        updateVisibleApps()
         saveUIState()
+    }
+
+    private func updateVisibleApps() {
+        visibleApps = apps.filter { app in
+            showHidden || !hidden.contains(app.hideKey)
+        }
+        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     private func saveUIState() {
         guard let home else { return }
-        UIState(hidden: hidden, showHidden: showHidden, selectedId: selectedId).save(home: home)
+        let state = UIState(hidden: hidden, showHidden: showHidden, selectedId: selectedId)
+        let previous = uiStateSaveTask
+        uiStateSaveTask = Task.detached(priority: .utility) {
+            await previous?.value
+            state.save(home: home)
+        }
     }
 
     // MARK: Logs
@@ -306,6 +341,9 @@ final class AppModel: ObservableObject {
         guard started == generation, !Task.isCancelled else { return }
         if let stream {
             if !stream.lines.isEmpty { liveLines.append(contentsOf: stream.lines.map(Diagnostics.redactLine)) }
+            if liveLines.count > Self.maxLiveLines {
+                liveLines.removeFirst(liveLines.count - Self.maxLiveLines)
+            }
             if let total = stream.total { liveTotal = total }
         }
         if let files {
@@ -344,12 +382,15 @@ final class AppModel: ObservableObject {
 
     private func perform(_ fallback: String, success: String, _ work: @escaping (BackendClient) async throws -> Void) {
         guard let client else { return }
-        Task {
+        Task { [weak self] in
+            let started = self?.generation
             do {
                 try await work(client)
-                banner = success
+                guard let self, started == self.generation else { return }
+                banner = BannerMessage(text: success)
             } catch {
-                errorBanner = error.message(or: fallback)
+                guard let self, started == self.generation else { return }
+                banner = BannerMessage(text: error.message(or: fallback), isError: true)
             }
         }
     }

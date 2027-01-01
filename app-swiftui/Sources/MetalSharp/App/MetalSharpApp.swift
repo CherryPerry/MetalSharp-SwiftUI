@@ -9,7 +9,7 @@ struct MetalSharpApp: App {
     var body: some Scene {
         Window("MetalSharp", id: "main") {
             RootView()
-                .environmentObject(model)
+                .environment(model)
                 .frame(minWidth: 720, minHeight: 640)
                 .background(MainWindowCloseWatcher())
         }
@@ -17,27 +17,27 @@ struct MetalSharpApp: App {
 
         Window("Settings", id: "app-settings") {
             SettingsView()
-                .environmentObject(model)
+                .environment(model)
                 .frame(minWidth: 720, minHeight: 480)
         }
         .defaultSize(width: 780, height: 560)
 
         Window("Program Settings", id: "program-settings") {
             ProgramSettingsView()
-                .environmentObject(model)
+                .environment(model)
                 .frame(minWidth: 720, minHeight: 480)
         }
         .defaultSize(width: 780, height: 560)
 
         Window("Tools", id: "program-tools") {
             ProgramToolsView()
-                .environmentObject(model)
+                .environment(model)
         }
         .defaultSize(width: 460, height: 620)
 
         Window("Logs and crash reports", id: "program-diagnostics") {
             DiagnosticsView()
-                .environmentObject(model)
+                .environment(model)
         }
         .defaultSize(width: 640, height: 420)
     }

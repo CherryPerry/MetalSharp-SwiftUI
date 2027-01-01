@@ -8,8 +8,8 @@ struct ProgramToolsView: View {
 }
 
 private struct ProgramTools: View {
-    @EnvironmentObject private var model: AppModel
-    @ObservedObject var settings: ProgramSettings
+    @Environment(AppModel.self) private var model
+    @Bindable var settings: ProgramSettings
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openWindow) private var openWindow
     @State private var confirmRemove = false

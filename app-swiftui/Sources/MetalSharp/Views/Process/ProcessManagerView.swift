@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ProcessManagerView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

@@ -210,4 +210,19 @@ final class ProgramSettingsTests: XCTestCase {
         await settings.clearCache(.mullion)
         XCTAssertEqual(settings.notice?.text, "Could not clear the cache")
     }
+
+    func testSettingsCancelStopsQueuedWork() async {
+        let settings = await open()
+        backend.hold("POST /game-tuning")
+        settings.apply(.set(\.cpuCores, 2))
+        settings.apply(.set(\.lowPriority, true))
+        await eventually("first save") { !self.backend.calls("POST /game-tuning").isEmpty }
+        settings.cancel()
+        backend.release("POST /game-tuning")
+        await settings.settled()
+        try? await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(backend.calls("POST /game-tuning").count, 1)
+        XCTAssertEqual(backend.calls("POST /game-tuning").first?.body["cpuCores"] as? Int, 2)
+        XCTAssertNil(backend.calls("POST /game-tuning").first?.body["lowPriority"])
+    }
 }

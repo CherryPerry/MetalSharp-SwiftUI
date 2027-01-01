@@ -1,11 +1,12 @@
 import SwiftUI
 
 struct LogsView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
+    @State private var logsTab = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("Logs", selection: $model.logsTab) {
+            Picker("Logs", selection: $logsTab) {
                 Text("Live").tag(0)
                 Text("Crash Reports").tag(1)
                 Text("Log Files").tag(2)
@@ -13,7 +14,7 @@ struct LogsView: View {
             .pickerStyle(.segmented)
             .padding(.horizontal)
 
-            switch model.logsTab {
+            switch logsTab {
             case 1:
                 List(model.crashes) { crash in
                     VStack(alignment: .leading) {

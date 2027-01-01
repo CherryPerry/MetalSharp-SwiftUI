@@ -45,7 +45,11 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
     }
 
     func respond(_ route: String, status: Int, body: String) {
-        lock.withLock { raw[route] = BackendResponse(status: status, body: Data(body.utf8)) }
+        respond(route, status: status, data: Data(body.utf8))
+    }
+
+    func respond(_ route: String, status: Int, data: Data) {
+        lock.withLock { raw[route] = BackendResponse(status: status, body: data) }
     }
 
     /// Keeps requests to `route` waiting until `release`.

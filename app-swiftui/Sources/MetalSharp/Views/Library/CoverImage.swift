@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct CoverImage: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     var app: SharpApp
 
     var body: some View {

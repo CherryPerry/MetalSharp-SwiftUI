@@ -1,5 +1,5 @@
-import Combine
 import Foundation
+import Observation
 
 enum BootPhase: Equatable {
     case starting
@@ -28,7 +28,8 @@ struct ReadyBackend: Sendable {
 
 /// Owns the backend from the first setup check until the app quits.
 @MainActor
-final class BackendSession: ObservableObject {
+@Observable
+final class BackendSession {
     struct Dependencies: Sendable {
         var configure: @Sendable () throws -> HostConfig
         var start: @Sendable (HostConfig, PendingLaunch) async throws -> RunningBackend
@@ -49,7 +50,7 @@ final class BackendSession: ObservableObject {
         case ready(HostConfig, RunningBackend)
     }
 
-    @Published private(set) var phase: BootPhase = .starting
+    private(set) var phase: BootPhase = .starting
     private(set) var ready: ReadyBackend?
     /// Called with the backend when it becomes ready and with nil when it goes away.
     var onChange: ((ReadyBackend?) -> Void)?

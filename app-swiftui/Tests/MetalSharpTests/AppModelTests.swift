@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 @testable import MetalSharp
 
@@ -31,9 +32,10 @@ final class AppModelTests: XCTestCase {
         backend.fail("GET /sharp-library")
         await model.refreshLibrary()
         XCTAssertEqual(model.apps.count, 2)
-        XCTAssertNil(model.errorBanner)
+        XCTAssertNil(model.banner)
         await model.refreshLibrary(reportErrors: true)
-        XCTAssertEqual(model.errorBanner, "Could not load Windows Programs")
+        XCTAssertEqual(model.banner?.text, "Could not load Windows Programs")
+        XCTAssertEqual(model.banner?.isError, true)
     }
 
     func testFailedPollKeepsRunningPrograms() async {
@@ -54,9 +56,9 @@ final class AppModelTests: XCTestCase {
 
         backend.reject("POST /sharp-library/launch", "executable not found")
         model.play(model.apps[1])
-        await eventually("error") { self.model.errorBanner != nil }
-        XCTAssertEqual(model.errorBanner, "executable not found")
-        XCTAssertNil(model.banner)
+        await eventually("error") { self.model.banner?.isError == true }
+        XCTAssertEqual(model.banner?.text, "executable not found")
+        XCTAssertEqual(model.banner?.isError, true)
     }
 
     func testInstallShowsProgressUntilDone() async {
@@ -67,13 +69,15 @@ final class AppModelTests: XCTestCase {
         backend.release("POST /sharp-library/install")
         await install.value
         XCTAssertNil(model.addingName)
-        XCTAssertEqual(model.banner, "Added C")
+        XCTAssertEqual(model.banner?.text, "Added C")
+        XCTAssertEqual(model.banner?.isError, false)
     }
 
-    func testHiddenProgramsPersist() {
+    func testHiddenProgramsPersist() async {
         let app = model.apps[0]
         model.setHidden(app, true)
         XCTAssertTrue(model.isHidden(app))
+        await model.waitForUIStateSave()
         XCTAssertEqual(UIState.load(home: fixture.home).hidden, [app.hideKey])
         model.setHidden(app, false)
         XCTAssertFalse(model.isHidden(app))
@@ -81,6 +85,7 @@ final class AppModelTests: XCTestCase {
 
     func testLastSelectedProgramPersistsAndRestores() async {
         model.selectedId = "b"
+        await model.waitForUIStateSave()
         XCTAssertEqual(UIState.load(home: fixture.home).selectedId, "b")
 
         model.quit()
@@ -103,8 +108,8 @@ final class AppModelTests: XCTestCase {
     func testFailedForceQuitIsShown() async {
         backend.fail("POST /games/force-quit")
         model.forceQuitGames()
-        await eventually("error") { self.model.errorBanner != nil }
-        XCTAssertNil(model.banner)
+        await eventually("error") { self.model.banner?.isError == true }
+        XCTAssertEqual(model.banner?.isError, true)
     }
 
     func testCancelledLogLoadDoesNotDuplicate() async {
@@ -156,4 +161,57 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.phase, .starting)
         await eventually("ready") { self.model.phase == .ready }
     }
+
+    func testHiddenSelectedAppIsClearedFromSelection() {
+        let app = model.apps[0]
+        model.selectedId = app.id
+        XCTAssertEqual(model.selected?.id, app.id)
+        model.setHidden(app, true)
+        XCTAssertNil(model.selected)
+        XCTAssertFalse(model.showHidden)
+        model.setShowHidden(true)
+        XCTAssertEqual(model.selected?.id, app.id)
+    }
+
+    func testLoadCoversSkipsCachedCovers() async {
+        await eventually("initial covers") { self.backend.calls("GET /sharp-library/cover").count >= 2 }
+        try? await Task.sleep(for: .milliseconds(30))
+        backend.respond("GET /sharp-library/cover", status: 200, data: Self.coverPNG)
+        model.dropCover(of: "a")
+        model.dropCover(of: "b")
+        let before = backend.calls("GET /sharp-library/cover").count
+        await model.refreshLibrary()
+        await eventually("covers") { self.model.covers.count == 2 }
+        let fetched = backend.calls("GET /sharp-library/cover").count
+        XCTAssertEqual(fetched, before + 2)
+
+        await model.refreshLibrary()
+        try? await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(backend.calls("GET /sharp-library/cover").count, fetched)
+
+        model.dropCover(of: "a")
+        await model.refreshLibrary()
+        await eventually("cover refetch") { self.backend.calls("GET /sharp-library/cover").count == fetched + 1 }
+        XCTAssertNotNil(model.covers["a"])
+        XCTAssertEqual(backend.calls("GET /sharp-library/cover").count, fetched + 1)
+    }
+
+    func testLiveLinesAreCapped() async {
+        let lines = (0..<5_001).map { "line \($0)" }
+        backend.reply("GET /logs/stream", ["lines": lines, "total": 5_001])
+        await model.loadLogs()
+        XCTAssertEqual(model.liveLines.count, 5_000)
+        XCTAssertEqual(model.liveLines.first, "line 1")
+        XCTAssertEqual(model.liveLines.last, "line 5000")
+    }
+
+    private static let coverPNG: Data = {
+        let image = NSImage(size: NSSize(width: 1, height: 1))
+        image.lockFocus()
+        NSColor.red.setFill()
+        NSRect(x: 0, y: 0, width: 1, height: 1).fill()
+        image.unlockFocus()
+        let tiff = image.tiffRepresentation!
+        return NSBitmapImageRep(data: tiff)!.representation(using: .png, properties: [:])!
+    }()
 }

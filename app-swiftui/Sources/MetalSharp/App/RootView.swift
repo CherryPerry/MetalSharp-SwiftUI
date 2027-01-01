@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct RootView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         Group {
@@ -42,18 +42,33 @@ struct RootView: View {
         }
         .overlay(alignment: .bottom) {
             if let banner = model.banner {
-                Banner(text: banner, error: false) { model.banner = nil }
-            } else if let error = model.errorBanner {
-                Banner(text: error, error: true) { model.errorBanner = nil }
+                Banner(banner: banner) {
+                    if model.banner?.id == banner.id { model.banner = nil }
+                }
             }
         }
     }
 }
 
 struct Banner: View {
+    var id: UUID
     var text: String
     var error: Bool
     var dismiss: () -> Void
+
+    init(banner: BannerMessage, dismiss: @escaping () -> Void) {
+        id = banner.id
+        text = banner.text
+        error = banner.isError
+        self.dismiss = dismiss
+    }
+
+    init(notice: SettingsNotice, dismiss: @escaping () -> Void) {
+        id = notice.id
+        text = notice.text
+        error = notice.isError
+        self.dismiss = dismiss
+    }
 
     var body: some View {
         HStack {
@@ -65,8 +80,9 @@ struct Banner: View {
         .background(error ? Color.red.opacity(0.15) : Color.accentColor.opacity(0.12))
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .padding()
-        .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { dismiss() }
+        .task(id: id) {
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { dismiss() }
         }
     }
 }

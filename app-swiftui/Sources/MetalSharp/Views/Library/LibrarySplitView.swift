@@ -1,10 +1,11 @@
 import SwiftUI
 
 struct LibrarySplitView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        @Bindable var model = model
         NavigationSplitView {
             List(LibraryPage.enabled, selection: $model.page) { page in
                 Label(page.label, systemImage: page.systemImage)

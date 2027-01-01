@@ -1,5 +1,5 @@
-import Combine
 import Foundation
+import Observation
 
 enum SettingsChange {
     /// An edit applied to the latest tuning when its turn to save comes.
@@ -38,7 +38,8 @@ struct SettingsNotice: Equatable {
 
 /// The settings of one program, from the moment they are opened until they are replaced or the program is removed.
 @MainActor
-final class ProgramSettings: ObservableObject, Identifiable {
+@Observable
+final class ProgramSettings: Identifiable {
     enum LoadState: Equatable {
         case loading
         case failed(String)
@@ -90,12 +91,12 @@ final class ProgramSettings: ObservableObject, Identifiable {
 
     nonisolated let id: String
     let variant: Variant
-    @Published private(set) var state = LoadState.loading
-    @Published private(set) var values: Values
-    @Published var drafts = Drafts()
-    @Published private(set) var cacheSizes: [String: Int] = [:]
-    @Published private(set) var busy = false
-    @Published var notice: SettingsNotice?
+    private(set) var state = LoadState.loading
+    private(set) var values: Values
+    var drafts = Drafts()
+    private(set) var cacheSizes: [String: Int] = [:]
+    private(set) var busy = false
+    var notice: SettingsNotice?
 
     private let client: BackendClient
     private weak var library: AppModel?
@@ -167,7 +168,9 @@ final class ProgramSettings: ObservableObject, Identifiable {
         guard worker == nil else { return }
         worker = Task {
             while let next = queue.first {
+                guard !Task.isCancelled else { break }
                 let kept = await save(next) ? nil : drafts
+                guard !Task.isCancelled else { break }
                 queue.removeFirst()
                 publish()
                 // A rejected draft stays in its field so it can be corrected.
@@ -181,8 +184,14 @@ final class ProgramSettings: ObservableObject, Identifiable {
                     }
                 }
             }
-            worker = nil
+            if !Task.isCancelled { worker = nil }
         }
+    }
+
+    func cancel() {
+        queue.removeAll()
+        worker?.cancel()
+        worker = nil
     }
 
     func settled() async {
@@ -404,5 +413,127 @@ final class ProgramSettings: ObservableObject, Identifiable {
 
     private func fail(_ error: Error, _ fallback: String) {
         notice = SettingsNotice(text: error.message(or: fallback), isError: true)
+    }
+}
+
+enum OpenGLRenderer: String, CaseIterable, Identifiable, Sendable {
+    case winemetalgl
+    case zink
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .winemetalgl: "WineMetalGL"
+        case .zink: "Zink"
+        }
+    }
+}
+
+enum VulkanRenderer: String, CaseIterable, Identifiable, Sendable {
+    case moltenvk
+    case kosmickrisp
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .moltenvk: "MoltenVK"
+        case .kosmickrisp: "KosmicKrisp"
+        }
+    }
+}
+
+enum WindowsVersion: String, CaseIterable, Identifiable, Sendable {
+    case `default`
+    case winxp
+    case win7
+    case win81
+    case win10
+    case win11
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .`default`: "Default"
+        case .winxp: "Windows XP"
+        case .win7: "Windows 7"
+        case .win81: "Windows 8.1"
+        case .win10: "Windows 10"
+        case .win11: "Windows 11"
+        }
+    }
+}
+
+enum RetinaMode: String, CaseIterable, Identifiable, Sendable {
+    case `default`
+    case on
+    case off
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .`default`: "Default"
+        case .on: "On"
+        case .off: "Off"
+        }
+    }
+}
+
+enum AspectRatio: String, CaseIterable, Identifiable, Sendable {
+    case `default`
+    case widescreen = "16:9"
+    case classic = "16:10"
+    case standard = "4:3"
+    case ultrawide = "21:9"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .`default`: "Default"
+        case .widescreen: "16:9"
+        case .classic: "16:10"
+        case .standard: "4:3"
+        case .ultrawide: "21:9"
+        }
+    }
+}
+
+enum WindowMode: String, CaseIterable, Identifiable, Sendable {
+    case shared = ""
+    case `default`
+    case windowed
+    case fullscreen
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .shared: "Shared"
+        case .`default`: "Default"
+        case .windowed: "Windowed"
+        case .fullscreen: "Fullscreen"
+        }
+    }
+}
+
+enum ControllerInput: String, CaseIterable, Identifiable, Sendable {
+    case shared = ""
+    case off
+    case xbox = "x"
+    case directInput = "d"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .shared: "Shared"
+        case .off: "Off"
+        case .xbox: "Xbox"
+        case .directInput: "DirectInput"
+        }
     }
 }

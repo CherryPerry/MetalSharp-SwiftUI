@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Hosts the pinned program's settings in a window and closes it when they go away.
 struct ProgramSettingsHost<Content: View>: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @Environment(\.dismissWindow) private var dismissWindow
     var window: String
     @ViewBuilder var content: (ProgramSettings) -> Content
@@ -30,15 +30,14 @@ struct ProgramSettingsHost<Content: View>: View {
 }
 
 private struct NoticeOverlay: ViewModifier {
-    @ObservedObject var settings: ProgramSettings
+    var settings: ProgramSettings
 
     func body(content: Content) -> some View {
         content.overlay(alignment: .bottom) {
             if let notice = settings.notice {
-                Banner(text: notice.text, error: notice.isError) {
+                Banner(notice: notice) {
                     if settings.notice?.id == notice.id { settings.notice = nil }
                 }
-                .id(notice.id)
             }
         }
     }
@@ -105,7 +104,7 @@ private struct DraftField: View {
 }
 
 private struct HUDMetricsPicker: View {
-    @ObservedObject var settings: ProgramSettings
+    var settings: ProgramSettings
 
     private var chosen: Set<HUDMetric> { settings.values.config?.hudMetrics ?? [] }
 
@@ -143,8 +142,8 @@ struct ProgramSettingsView: View {
 }
 
 private struct ProgramSettingsForm: View {
-    @EnvironmentObject private var model: AppModel
-    @ObservedObject var settings: ProgramSettings
+    @Environment(AppModel.self) private var model
+    @Bindable var settings: ProgramSettings
     @Environment(\.openWindow) private var openWindow
     @State private var tab: GameSettingsTab = .graphics
     @State private var confirmRemove = false
