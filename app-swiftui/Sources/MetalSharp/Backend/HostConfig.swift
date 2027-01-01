@@ -76,8 +76,10 @@ struct HostConfig: Sendable {
         if !path.hasPrefix("/") || home.pathComponents.contains("..") {
             throw BackendError.transport("Use an absolute dedicated validation home without parent traversal")
         }
-        if path == "/" || home.standardizedFileURL == userHome.standardizedFileURL
-            || path.hasPrefix(userHome.appending(path: ".metalsharp").path)
+        let prodPath = userHome.appending(path: ".metalsharp").standardizedFileURL.path
+        let stdPath = home.standardizedFileURL.path
+        if stdPath == "/" || stdPath == userHome.standardizedFileURL.path
+            || stdPath == prodPath || stdPath.hasPrefix(prodPath + "/")
         {
             throw BackendError.transport("Refusing production data as validation home")
         }

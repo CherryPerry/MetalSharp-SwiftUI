@@ -73,15 +73,7 @@ final class BackendSession: ObservableObject {
 
     func restart() {
         guard !hasQuit else { return }
-        if let stopping = startup {
-            guard pending == nil else { return }
-            phase = .starting
-            Task {
-                await stopping.value
-                restart()
-            }
-            return
-        }
+        guard startup == nil else { return }
         begin(stopping: release())
     }
 

@@ -42,23 +42,51 @@ enum ProcessSampler {
         return nil
     }
 
-    private static func runHelper(_ path: URL) -> ProcessSample? {
+    static func runHelper(_ path: URL) -> ProcessSample? {
         let process = Process()
         process.executableURL = path
         process.standardInput = FileHandle.nullDevice
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
+
+        let finished = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in
+            finished.signal()
+        }
         do { try process.run() } catch { return nil }
-        let deadline = Date().addingTimeInterval(2.5)
-        while process.isRunning && Date() < deadline {
-            Thread.sleep(forTimeInterval: 0.02)
+
+        let output = HelperOutput(pipe.fileHandleForReading)
+        let reader = DispatchWorkItem {
+            output.read()
+        }
+        DispatchQueue.global(qos: .userInitiated).async(execute: reader)
+
+        if process.isRunning {
+            _ = finished.wait(timeout: .now() + .milliseconds(2500))
         }
         if process.isRunning {
             process.terminate()
+            _ = finished.wait(timeout: .now() + .milliseconds(500))
+            try? pipe.fileHandleForReading.close()
+            reader.wait()
             return nil
         }
+        reader.wait()
         guard process.terminationStatus == 0 else { return nil }
-        return try? ProcessSample.decode(pipe.fileHandleForReading.readDataToEndOfFile())
+        return try? ProcessSample.decode(output.data)
+    }
+
+    private final class HelperOutput: @unchecked Sendable {
+        private let handle: FileHandle
+        var data = Data()
+
+        init(_ handle: FileHandle) {
+            self.handle = handle
+        }
+
+        func read() {
+            data = handle.readDataToEndOfFile()
+        }
     }
 }

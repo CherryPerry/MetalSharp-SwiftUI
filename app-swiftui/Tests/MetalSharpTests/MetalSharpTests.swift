@@ -100,6 +100,13 @@ final class MetalSharpTests: XCTestCase {
         XCTAssertNoThrow(try HostConfig.validateHome(URL(fileURLWithPath: "/tmp/metalsharp-swiftui-safe-fixture"), userHome: user))
     }
 
+    func testValidationHomeAllowsNearbyDedicatedFolder() {
+        let user = URL(fileURLWithPath: "/Users/fixture")
+        XCTAssertNoThrow(try HostConfig.validateHome(user.appending(path: ".metalsharp-test"), userHome: user))
+        XCTAssertThrowsError(try HostConfig.validateHome(user.appending(path: ".metalsharp"), userHome: user))
+        XCTAssertThrowsError(try HostConfig.validateHome(user.appending(path: ".metalsharp/sub"), userHome: user))
+    }
+
     func testSocketPathLength() {
         XCTAssertNoThrow(try HostConfig.checkSocketPath(URL(fileURLWithPath: "/Users/fixture/.metalsharp")))
         XCTAssertThrowsError(try HostConfig.checkSocketPath(URL(fileURLWithPath: "/" + String(repeating: "a", count: 100))))
@@ -258,6 +265,35 @@ final class MetalSharpTests: XCTestCase {
         let idle = try ProcessSample.decode(Data(#"{"ram_used_bytes":0,"fps":null,"processes":[]}"#.utf8))
         XCTAssertNil(idle.fps)
         XCTAssertNil(idle.gpuMemUsedBytes)
+    }
+
+    func testProcessSamplerReadsHelperOutputLargerThanPipeBuffer() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "ms-helper-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let rows = (1...1_500).map { pid in
+            #"{"pid":\#(pid),"name":"/games/process-\#(pid).exe","cpu_percent":1.5}"#
+        }.joined(separator: ",")
+        let json = #"{"ram_used_bytes":4096,"fps":30,"gpu_mem_used_bytes":2048,"processes":[\#(rows)]}"#
+        XCTAssertGreaterThan(json.utf8.count, 64 * 1024)
+
+        let payload = folder.appending(path: "sample.json")
+        try json.write(to: payload, atomically: true, encoding: .utf8)
+        let script = folder.appending(path: "helper.sh")
+        try """
+        #!/bin/sh
+        cat "\(payload.path)"
+        """.write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+
+        let sample = try XCTUnwrap(ProcessSampler.runHelper(script))
+        XCTAssertEqual(sample.ramUsedBytes, 4096)
+        XCTAssertEqual(sample.fps, 30)
+        XCTAssertEqual(sample.gpuMemUsedBytes, 2048)
+        XCTAssertEqual(sample.processes.count, 1_500)
+        XCTAssertEqual(sample.processes.first, .init(pid: 1, name: "/games/process-1.exe", cpuPercent: 1.5))
+        XCTAssertEqual(sample.processes.last?.pid, 1_500)
     }
 
     func testUIStateRoundTripsAndReadsEarlierFiles() throws {

@@ -56,6 +56,13 @@ enum DataLocationLookup {
     }
 
     static func driveName(of folder: URL) -> String {
+        if FileManager.default.fileExists(atPath: folder.path),
+           let values = try? folder.resourceValues(forKeys: [.volumeNameKey, .volumeIsRootFileSystemKey]),
+           values.volumeIsRootFileSystem != true,
+           let name = values.volumeName, !name.isEmpty
+        {
+            return name
+        }
         let parts = folder.pathComponents
         if let index = parts.firstIndex(of: "Volumes"), parts.count > index + 1 {
             return parts[index + 1]
@@ -72,16 +79,21 @@ enum DataLocationLookup {
             .appending(path: "Library/Application Support/MetalSharp/data-location.json")
     }
 
+    private struct Record: Codable {
+        var id: String
+        var folder: String?
+    }
+
     private static func readId(in file: URL) -> String? {
-        JSON.object(contentsOf: file)["id"] as? String
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        return try? JSONDecoder().decode(Record.self, from: data).id
     }
 
     private static func writeRecord(home: URL, folder: URL, id: String) -> Bool {
         let path = recordPath(home: home)
         try? FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let payload: [String: Any] = ["id": id, "folder": folder.path]
-        guard let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted]) else { return false }
-        return (try? data.write(to: path)) != nil
+        guard let data = try? JSONEncoder().encode(Record(id: id, folder: folder.path)) else { return false }
+        return (try? data.write(to: path, options: .atomic)) != nil
     }
 
     private static func link(home: URL, folder: URL) -> Bool {

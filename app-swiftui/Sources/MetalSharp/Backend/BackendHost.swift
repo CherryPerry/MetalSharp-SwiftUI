@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Synchronization
 
 final class BackendHost: RunningBackend, @unchecked Sendable {
     private let process: Process
@@ -81,7 +82,7 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
         try launch.spawn(process)
 
         let client = BackendClient(socketPath: socket.path, token: token)
-        let deadline = Date().addingTimeInterval(15)
+        let deadline = ContinuousClock.now + .seconds(15)
         while true {
             if launch.isCancelled {
                 stop(process)
@@ -96,7 +97,7 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
             {
                 return BackendHost(process: process, client: client, variant: status.variant, config: config)
             }
-            if Date() >= deadline {
+            if ContinuousClock.now >= deadline {
                 stop(process)
                 throw BackendError.transport("Owned backend did not become ready within 15 seconds")
             }
@@ -110,13 +111,15 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
     }
 
     private static func stop(_ process: Process) {
+        let finished = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in
+            finished.signal()
+        }
         kill(process.processIdentifier, SIGTERM)
-        let deadline = Date().addingTimeInterval(3)
-        while Date() < deadline && process.isRunning {
-            Thread.sleep(forTimeInterval: 0.025)
+        if process.isRunning {
+            _ = finished.wait(timeout: .now() + .seconds(3))
         }
         if process.isRunning {
-            process.terminate()
             kill(process.processIdentifier, SIGKILL)
         }
         process.waitUntilExit()
@@ -151,14 +154,14 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
     private static func terminateStaleProductionBackend(socket: URL) async {
         if let pid = await listeningBackendPid(socket: socket) {
             kill(pid, SIGTERM)
-            let deadline = Date().addingTimeInterval(3)
-            while Date() < deadline && kill(pid, 0) == 0 {
+            let deadline = ContinuousClock.now + .seconds(3)
+            while ContinuousClock.now < deadline && kill(pid, 0) == 0 {
                 try? await Task.sleep(for: .milliseconds(200))
             }
-            kill(pid, SIGKILL)
+            if kill(pid, 0) == 0 { kill(pid, SIGKILL) }
         }
-        let deadline = Date().addingTimeInterval(2)
-        while Date() < deadline && UnixSocketTransport.isListening(socket.path) {
+        let deadline = ContinuousClock.now + .seconds(2)
+        while ContinuousClock.now < deadline && UnixSocketTransport.isListening(socket.path) {
             try? await Task.sleep(for: .milliseconds(150))
         }
     }
@@ -171,29 +174,34 @@ final class BackendHost: RunningBackend, @unchecked Sendable {
 }
 
 /// Lets app quit end a backend process that has not finished starting.
-final class PendingLaunch: @unchecked Sendable {
-    private let lock = NSLock()
-    private var process: Process?
-    private var cancelled = false
+final class PendingLaunch: Sendable {
+    private struct State: @unchecked Sendable {
+        var process: Process?
+        var cancelled = false
+    }
 
-    var isCancelled: Bool { lock.withLock { cancelled } }
+    private let state = Mutex(State())
+
+    var isCancelled: Bool { state.withLock { $0.cancelled } }
 
     func spawn(_ process: Process) throws {
-        try lock.withLock {
-            if cancelled { throw CancellationError() }
+        try state.withLock { current in
+            if current.cancelled { throw CancellationError() }
             do {
                 try process.run()
             } catch {
                 throw BackendError.transport("Could not spawn packaged C backend")
             }
-            self.process = process
+            current.process = process
         }
     }
 
     func cancel() {
-        lock.withLock {
-            cancelled = true
-            if let process, process.isRunning { kill(process.processIdentifier, SIGTERM) }
+        state.withLock { current in
+            current.cancelled = true
+            if let process = current.process, process.isRunning {
+                kill(process.processIdentifier, SIGTERM)
+            }
         }
     }
 }
