@@ -4,9 +4,17 @@ The light launcher for Windows programs, running on the MetalSharp backend and t
 
 ## Language
 
+**Data home**:
+`~/.metalsharp`, or the external drive folder recorded in `~/Library/Application Support/MetalSharp/data-location.json`, shared with the main MetalSharp app.
+_Avoid_: shared home, MetalSharp home
+
 **Backend session**:
 The launcher's one connection to a backend it started, from the first setup check until the app quits.
 _Avoid_: Boot, connection
+
+**Lane**:
+The graphics translation route a Windows program runs on: D3DMetal, Mullion (DXMT), VKD3D / DXVK, or OpenGL.
+_Avoid_: pipeline
 
 **Program settings**:
 Everything the user can change for one program, including its **Tuning** and **Launch preferences**, tied to that program until settings are opened for another.
