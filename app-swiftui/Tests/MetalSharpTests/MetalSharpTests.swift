@@ -3,20 +3,22 @@ import XCTest
 
 final class MetalSharpTests: XCTestCase {
     func testDecodeUnwrapsData() throws {
+        struct AppsPayload: Decodable {
+            var apps: [String]
+        }
         let response = BackendResponse(status: 200, body: Data(#"{"ok":true,"data":{"apps":[]}}"#.utf8))
-        let unwrapped = try BackendClient.decode(response)
-        XCTAssertNotNil(unwrapped["apps"])
-        XCTAssertNil(unwrapped["data"])
+        let unwrapped = try BackendClient.decode(response, as: AppsPayload.self)
+        XCTAssertEqual(unwrapped.apps, [])
     }
 
-    func testJSONNumbers() {
-        let value = JSON.object(from: Data(#"{"int":7,"real":2.5,"text":"7"}"#.utf8))
-        XCTAssertEqual(JSON.int(value, "int"), 7)
-        XCTAssertEqual(JSON.int(value, "real"), 2)
-        XCTAssertEqual(JSON.int(value, "text"), 0)
-        XCTAssertEqual(JSON.double(value, "int"), 7)
-        XCTAssertEqual(JSON.double(value, "real"), 2.5)
-        XCTAssertNil(JSON.double(value, "text"))
+    func testLenientCoverPositionsAndPlaytime() throws {
+        let odd = try JSONDecoder().decode(SharpApp.self, from: Data(#"{"id":"a","cover_position_x":"big","playtime_seconds":2.5}"#.utf8))
+        XCTAssertEqual(odd.coverPositionX, 50)
+        XCTAssertEqual(odd.playtimeSeconds, 2)
+
+        let ints = try JSONDecoder().decode(SharpApp.self, from: Data(#"{"id":"a","cover_position_x":50,"cover_position_y":40}"#.utf8))
+        XCTAssertEqual(ints.coverPositionX, 50)
+        XCTAssertEqual(ints.coverPositionY, 40)
     }
 
     func testHTTPParseReadsStatusAndBody() throws {
@@ -40,16 +42,16 @@ final class MetalSharpTests: XCTestCase {
         XCTAssertEqual(SharpApp.playtimeLabel(seconds: 125 * 60), "Played 2h 5m")
     }
 
-    func testSharpAppReadsPlaytimeSeconds() {
-        let app = SharpApp.from([
-            "id": "celeste",
-            "name": "Celeste",
-            "playtime_seconds": 7500,
-        ])
-        XCTAssertEqual(app?.playtimeSeconds, 7500)
-        XCTAssertEqual(app?.playtimeLabel, "Played 2h 5m")
-        XCTAssertEqual(SharpApp.from(["id": "fresh"])?.playtimeSeconds, 0)
-        XCTAssertNil(SharpApp.from(["id": "fresh"])?.playtimeLabel)
+    func testSharpAppReadsPlaytimeSeconds() throws {
+        let app = try JSONDecoder().decode(
+            SharpApp.self,
+            from: Data(#"{"id":"celeste","name":"Celeste","playtime_seconds":7500}"#.utf8)
+        )
+        XCTAssertEqual(app.playtimeSeconds, 7500)
+        XCTAssertEqual(app.playtimeLabel, "Played 2h 5m")
+        let fresh = try JSONDecoder().decode(SharpApp.self, from: Data(#"{"id":"fresh"}"#.utf8))
+        XCTAssertEqual(fresh.playtimeSeconds, 0)
+        XCTAssertNil(fresh.playtimeLabel)
     }
 
     func testSavedAutoLaneIsOpenGL() {
@@ -63,8 +65,8 @@ final class MetalSharpTests: XCTestCase {
     }
 
     func testFexD3DMetalLaneDependsOnRuntime() {
-        let with = Variant(status: ["variant": "fex", "d3dmetal_available": true])
-        let without = Variant(status: ["variant": "fex"])
+        let with = Variant(isFex: true, fexHasD3DMetal: true)
+        let without = Variant(isFex: true)
         XCTAssertEqual(with.lane(for: "d3dmetal"), .d3dMetal)
         XCTAssertEqual(with.lanes, Lane.allCases)
         XCTAssertEqual(without.lane(for: "d3dmetal"), .vkd3d)
@@ -82,8 +84,8 @@ final class MetalSharpTests: XCTestCase {
     }
 
     func testD3DMetalCacheChoices() {
-        let plain = Variant(status: ["d3dmetal_cache_available": true])
-        let native = Variant(status: ["d3dmetal_cache_available": true, "d3dmetal_cache_native_available": true])
+        let plain = Variant(d3dMetalCacheAvailable: true)
+        let native = Variant(d3dMetalCacheAvailable: true, d3dMetalCacheNativeAvailable: true)
         XCTAssertEqual(D3DMetalCache.choices(for: plain, current: .off), [.off, .pipelines])
         XCTAssertEqual(D3DMetalCache.choices(for: native, current: .metal8GB), [.off, .pipelines, .metal8GB])
         XCTAssertEqual(D3DMetalCache.choices(for: plain, current: .metal8GB), [.off, .pipelines, .metal8GB])
@@ -189,7 +191,8 @@ final class MetalSharpTests: XCTestCase {
         XCTAssertTrue(DataLocationLookup.reconnect(home: home, drives: drives))
         let expected = drives[1].appending(path: DataLocationLookup.driveFolder).path
         XCTAssertEqual(try files.destinationOfSymbolicLink(atPath: home.path), expected)
-        XCTAssertEqual(JSON.string(JSON.object(contentsOf: record), "folder"), expected)
+        let saved = try JSONSerialization.jsonObject(with: Data(contentsOf: record)) as? [String: Any]
+        XCTAssertEqual(saved?["folder"] as? String, expected)
         XCTAssertTrue(DataLocationLookup.drives().allSatisfy { $0.path.hasPrefix("/Volumes/") })
     }
 

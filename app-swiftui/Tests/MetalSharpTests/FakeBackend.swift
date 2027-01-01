@@ -61,7 +61,7 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
             method: request.method,
             path: request.path,
             headers: request.headers,
-            body: request.body.map(JSON.object) ?? [:],
+            body: Self.object(request.body),
             timeout: request.timeout
         )
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
@@ -77,6 +77,11 @@ final class FakeBackend: BackendTransport, @unchecked Sendable {
         let handler = lock.withLock { handlers[call.route] }
         let reply = try handler?(call) ?? ["ok": true]
         return BackendResponse(status: 200, body: try JSONSerialization.data(withJSONObject: reply))
+    }
+
+    private static func object(_ data: Data?) -> [String: Any] {
+        guard let data, let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        return value
     }
 
     /// Keeps tuning in memory and answers saves with the whole of it, as the backend does.
@@ -100,7 +105,8 @@ func programJSON(_ id: String, _ fields: [String: Any] = [:]) -> [String: Any] {
 }
 
 func program(_ id: String, _ fields: [String: Any] = [:]) -> SharpApp {
-    SharpApp.from(programJSON(id, fields))!
+    let data = try! JSONSerialization.data(withJSONObject: programJSON(id, fields))
+    return try! JSONDecoder().decode(SharpApp.self, from: data)
 }
 
 @MainActor

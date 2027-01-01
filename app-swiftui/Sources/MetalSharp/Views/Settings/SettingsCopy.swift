@@ -2,8 +2,8 @@ import Foundation
 import SwiftUI
 
 enum SettingsCopy {
-    private static let english = readObject(named: "locales/en.json") as? [String: String] ?? [:]
-    private static let settingsEnglish = readObject(named: "settings-locales.json")["en"] as? [String: String] ?? [:]
+    private static let english = read([String: String].self, named: "locales/en.json") ?? [:]
+    private static let settingsEnglish = read([String: [String: String]].self, named: "settings-locales.json")?["en"] ?? [:]
 
     /// English text from the original GPUI locale file. The key is the English source string.
     static func text(_ englishKey: String) -> String {
@@ -27,8 +27,14 @@ enum SettingsCopy {
         }
     }
 
-    private static func readObject(named relative: String) -> [String: Any] {
-        candidateURLs(relative).lazy.map { JSON.object(contentsOf: $0) }.first { !$0.isEmpty } ?? [:]
+    private static func read<T: Decodable>(_ type: T.Type, named relative: String) -> T? {
+        for url in candidateURLs(relative) {
+            guard let data = try? Data(contentsOf: url), !data.isEmpty,
+                  let value = try? JSONDecoder().decode(T.self, from: data)
+            else { continue }
+            return value
+        }
+        return nil
     }
 
     private static func candidateURLs(_ relative: String) -> [URL] {

@@ -1,33 +1,62 @@
 import Foundation
 
-struct BackendStatus {
+struct BackendStatus: Sendable {
     var pid: Int
     var home: String
     var variant: Variant
+}
 
-    init(_ value: [String: Any]) {
-        pid = JSON.int(value, "pid")
-        home = JSON.string(value, "metalsharp_home")
-        variant = Variant(status: value)
+extension BackendStatus: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case pid
+        case home = "metalsharp_home"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        pid = container.decodeLenientInt(forKey: .pid)
+        home = container.decodeLenientString(forKey: .home)
+        variant = try Variant(from: decoder)
     }
 }
 
-struct SetupState: Equatable {
+struct SetupState: Equatable, Sendable {
     var completed: Bool
     var migrationRequired: Bool
 
     var isReady: Bool { completed && !migrationRequired }
+}
 
-    init(_ value: [String: Any]) {
-        completed = JSON.bool(value, "completed") || JSON.bool(value, "savedCompleted")
-        migrationRequired = JSON.bool(value, "runtimeMigrationRequired")
+extension SetupState: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case completed, savedCompleted, runtimeMigrationRequired
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        completed = container.decodeLenientBool(forKey: .completed) || container.decodeLenientBool(forKey: .savedCompleted)
+        migrationRequired = container.decodeLenientBool(forKey: .runtimeMigrationRequired)
     }
 }
 
-struct LaunchOutcome: Equatable {
+struct LaunchOutcome: Equatable, Sendable {
     var pid: Int
     var warnings: [String]
     var installingWebView2: Bool
+}
+
+extension LaunchOutcome: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case pid, warnings
+        case installingWebView2 = "installing_webview2"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        pid = container.decodeLenientInt(forKey: .pid)
+        warnings = container.decodeLossyStrings(forKey: .warnings)
+        installingWebView2 = container.decodeLenientBool(forKey: .installingWebView2)
+    }
 }
 
 enum D3DMetalAction: String {
@@ -113,7 +142,7 @@ enum HUDMetric: String, CaseIterable, Identifiable {
     }
 }
 
-struct SharedConfig: Equatable {
+struct SharedConfig: Equatable, Sendable {
     var msync = true
     var metalHud = false
     /// Empty leaves the HUD's own selection.
@@ -122,14 +151,6 @@ struct SharedConfig: Equatable {
     var rayTracing = false
 
     init() {}
-
-    init(_ value: [String: Any]) {
-        msync = value["msync"] as? Bool != false
-        metalHud = JSON.bool(value, "metalHud")
-        hudMetrics = Set(JSON.string(value, "metalHudElements").split(separator: ",").compactMap { HUDMetric(rawValue: String($0)) })
-        x87Acceleration = JSON.bool(value, "x87Acceleration")
-        rayTracing = JSON.bool(value, "rayTracing")
-    }
 
     subscript(item: SharedSwitch) -> Bool {
         get {
@@ -151,18 +172,37 @@ struct SharedConfig: Equatable {
     }
 }
 
+extension SharedConfig: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case msync, metalHud, metalHudElements, x87Acceleration, rayTracing
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        msync = (try? container.decode(Bool.self, forKey: .msync)) != false
+        metalHud = container.decodeLenientBool(forKey: .metalHud)
+        hudMetrics = Set(
+            container.decodeLenientString(forKey: .metalHudElements)
+                .split(separator: ",")
+                .compactMap { HUDMetric(rawValue: String($0)) }
+        )
+        x87Acceleration = container.decodeLenientBool(forKey: .x87Acceleration)
+        rayTracing = container.decodeLenientBool(forKey: .rayTracing)
+    }
+}
+
 /// MetalFX upscaling for every program. The factor divides the resolution the game renders at.
-enum MetalFXMode: CaseIterable, Identifiable {
+enum MetalFXMode: CaseIterable, Identifiable, Sendable {
     case off, x1_5, x1_75, x2
 
     var id: Self { self }
 
-    init(_ value: [String: Any]) {
-        guard JSON.bool(value, "enabled") else {
+    init(enabled: Bool, factor: Double? = nil) {
+        guard enabled else {
             self = .off
             return
         }
-        let factor = JSON.double(value, "factor") ?? 2
+        let factor = factor ?? 2
         self = Self.allCases.first { mode in mode.factor.map { abs($0 - factor) < 0.01 } ?? false } ?? .x2
     }
 
@@ -186,6 +226,20 @@ enum MetalFXMode: CaseIterable, Identifiable {
     }
 }
 
+extension MetalFXMode: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case enabled, factor
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            enabled: container.decodeLenientBool(forKey: .enabled),
+            factor: container.decodeLenientDouble(forKey: .factor)
+        )
+    }
+}
+
 enum WineTool: String, CaseIterable, Identifiable {
     case run, winecfg, regedit, taskmgr, cmd, control, uninstaller
 
@@ -204,7 +258,19 @@ enum WineTool: String, CaseIterable, Identifiable {
     }
 }
 
-struct LogStream: Equatable {
+struct LogStream: Equatable, Sendable {
     var lines: [String]
     var total: Int?
+}
+
+extension LogStream: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case lines, total
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        lines = container.decodeLossyStrings(forKey: .lines)
+        total = container.contains(.total) ? container.decodeLenientInt(forKey: .total) : nil
+    }
 }

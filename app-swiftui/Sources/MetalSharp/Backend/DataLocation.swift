@@ -52,7 +52,19 @@ enum DataLocationLookup {
     }
 
     static func isFirstLaunch(home: URL) -> Bool {
-        !JSON.bool(JSON.object(contentsOf: home.appending(path: "setup.json")), "completed")
+        let completed: Bool
+        if let data = try? Data(contentsOf: home.appending(path: "setup.json")),
+           let setup = try? JSONDecoder().decode(SetupCompletion.self, from: data)
+        {
+            completed = setup.completed == true
+        } else {
+            completed = false
+        }
+        return !completed
+    }
+
+    private struct SetupCompletion: Decodable {
+        var completed: Bool?
     }
 
     static func driveName(of folder: URL) -> String {

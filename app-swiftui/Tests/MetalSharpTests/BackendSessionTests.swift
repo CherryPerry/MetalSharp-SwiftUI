@@ -12,7 +12,7 @@ final class BackendSessionTests: XCTestCase {
 
     func testReadyCarriesBackend() async {
         let fixture = SessionFixture()
-        fixture.variant = Variant(status: ["variant": "fex"])
+        fixture.variant = Variant(isFex: true)
         let session = await boot(fixture)
         XCTAssertEqual(session.phase, .ready)
         XCTAssertEqual(session.ready?.home, fixture.home)

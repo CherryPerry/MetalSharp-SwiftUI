@@ -32,7 +32,7 @@ enum Lane: String, CaseIterable, Identifiable {
 }
 
 /// What the running backend's `/status` says about its runtime.
-struct Variant: Equatable {
+struct Variant: Equatable, Sendable {
     let isFex: Bool
     let fexHasD3DMetal: Bool
     let crossArchitectureAvailable: Bool
@@ -41,15 +41,22 @@ struct Variant: Equatable {
     let metalReflexAvailable: Bool
     let linuxHostAvailable: Bool
 
-    init(status: [String: Any] = [:]) {
-        let fex = JSON.string(status, "variant").lowercased() == "fex"
-        isFex = fex
-        fexHasD3DMetal = JSON.bool(status, "d3dmetal_available")
-        crossArchitectureAvailable = fex && JSON.bool(status, "crossarchitecture_available")
-        d3dMetalCacheAvailable = JSON.bool(status, "d3dmetal_cache_available")
-        d3dMetalCacheNativeAvailable = JSON.bool(status, "d3dmetal_cache_native_available")
-        metalReflexAvailable = JSON.bool(status, "metal_reflex_available")
-        linuxHostAvailable = fex && JSON.bool(status, "linuxhost_available")
+    init(
+        isFex: Bool = false,
+        fexHasD3DMetal: Bool = false,
+        crossArchitectureAvailable: Bool = false,
+        d3dMetalCacheAvailable: Bool = false,
+        d3dMetalCacheNativeAvailable: Bool = false,
+        metalReflexAvailable: Bool = false,
+        linuxHostAvailable: Bool = false
+    ) {
+        self.isFex = isFex
+        self.fexHasD3DMetal = fexHasD3DMetal
+        self.crossArchitectureAvailable = crossArchitectureAvailable
+        self.d3dMetalCacheAvailable = d3dMetalCacheAvailable
+        self.d3dMetalCacheNativeAvailable = d3dMetalCacheNativeAvailable
+        self.metalReflexAvailable = metalReflexAvailable
+        self.linuxHostAvailable = linuxHostAvailable
     }
 
     private var lacksD3DMetal: Bool { isFex && !fexHasD3DMetal }
@@ -62,5 +69,31 @@ struct Variant: Equatable {
     func lane(for engine: String) -> Lane? {
         let lane = Lane(saved: engine)
         return lane == .d3dMetal && lacksD3DMetal ? .vkd3d : lane
+    }
+}
+
+extension Variant: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case variant
+        case d3dmetalAvailable = "d3dmetal_available"
+        case crossarchitectureAvailable = "crossarchitecture_available"
+        case d3dmetalCacheAvailable = "d3dmetal_cache_available"
+        case d3dmetalCacheNativeAvailable = "d3dmetal_cache_native_available"
+        case metalReflexAvailable = "metal_reflex_available"
+        case linuxhostAvailable = "linuxhost_available"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let fex = container.decodeLenientString(forKey: .variant).lowercased() == "fex"
+        self.init(
+            isFex: fex,
+            fexHasD3DMetal: container.decodeLenientBool(forKey: .d3dmetalAvailable),
+            crossArchitectureAvailable: fex && container.decodeLenientBool(forKey: .crossarchitectureAvailable),
+            d3dMetalCacheAvailable: container.decodeLenientBool(forKey: .d3dmetalCacheAvailable),
+            d3dMetalCacheNativeAvailable: container.decodeLenientBool(forKey: .d3dmetalCacheNativeAvailable),
+            metalReflexAvailable: container.decodeLenientBool(forKey: .metalReflexAvailable),
+            linuxHostAvailable: fex && container.decodeLenientBool(forKey: .linuxhostAvailable)
+        )
     }
 }

@@ -8,8 +8,7 @@ enum HomeRuntime {
         if let recorded = readToken(home.appending(path: "config/active-runtime")) {
             return recorded
         }
-        let setup = JSON.object(contentsOf: home.appending(path: "setup.json"))
-        if let recorded = normalize(JSON.string(setup, "runtime_variant")) {
+        if let recorded = setupVariant(home.appending(path: "setup.json")) {
             return recorded
         }
         let fexApp = exists(home.appending(path: "runtime/MetalSharp-Wine.app"))
@@ -40,5 +39,16 @@ enum HomeRuntime {
 
     private static func exists(_ url: URL) -> Bool {
         FileManager.default.fileExists(atPath: url.path)
+    }
+
+    private static func setupVariant(_ file: URL) -> String? {
+        guard let data = try? Data(contentsOf: file),
+              let setup = try? JSONDecoder().decode(SetupRecord.self, from: data)
+        else { return nil }
+        return normalize(setup.runtime_variant)
+    }
+
+    private struct SetupRecord: Decodable {
+        var runtime_variant: String?
     }
 }

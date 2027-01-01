@@ -92,10 +92,10 @@ final class BackendClientTests: XCTestCase {
     }
 
     func testMetalFXModes() async throws {
-        XCTAssertEqual(MetalFXMode(["enabled": false, "factor": 1.5]), .off)
-        XCTAssertEqual(MetalFXMode(["enabled": true, "factor": 1.5]), .x1_5)
-        XCTAssertEqual(MetalFXMode(["enabled": true, "factor": 1.75]), .x1_75)
-        XCTAssertEqual(MetalFXMode(["enabled": true, "factor": 3.0]), .x2)
+        XCTAssertEqual(MetalFXMode(enabled: false, factor: 1.5), .off)
+        XCTAssertEqual(MetalFXMode(enabled: true, factor: 1.5), .x1_5)
+        XCTAssertEqual(MetalFXMode(enabled: true, factor: 1.75), .x1_75)
+        XCTAssertEqual(MetalFXMode(enabled: true, factor: 3.0), .x2)
         backend.reply("GET /metalfx/state", ["enabled": true, "factor": 2])
         let loaded = try await client.metalFX()
         XCTAssertEqual(loaded, .x2)
@@ -166,5 +166,39 @@ final class BackendClientTests: XCTestCase {
         let request = await received.value
         XCTAssertTrue(request.hasPrefix("GET /sharp-library/running HTTP/1.1"))
         XCTAssertTrue(request.contains("X-MetalSharp-Client-Token: t0k"))
+    }
+
+    func testDecodeUnwrapsDataOrTopLevel() throws {
+        struct AppsPayload: Decodable, Equatable {
+            var apps: [String]
+        }
+
+        let wrapped = BackendResponse(status: 200, body: Data(#"{"ok":true,"data":{"apps":["a"]}}"#.utf8))
+        XCTAssertEqual(try BackendClient.decode(wrapped, as: AppsPayload.self).apps, ["a"])
+
+        let topLevel = BackendResponse(status: 200, body: Data(#"{"ok":true,"apps":["b"]}"#.utf8))
+        XCTAssertEqual(try BackendClient.decode(topLevel, as: AppsPayload.self).apps, ["b"])
+    }
+
+    func testQueryEncodingEscapesSpacesAndReservedCharacters() async throws {
+        backend.storeTuning()
+        _ = try await client.tuning(for: "a b")
+        XCTAssertEqual(backend.calls[0].path, "/game-tuning?provider=windows&id=a%20b")
+
+        _ = try await client.tuning(for: "a&b=c")
+        XCTAssertEqual(backend.calls[1].path, "/game-tuning?provider=windows&id=a%26b%3Dc")
+    }
+
+    func testLossyArrayKeepsValidEntriesWithFallbackDefaults() throws {
+        struct Library: Decodable {
+            var apps: LossyArray<SharpApp>
+        }
+        let json = """
+        {"apps":[{"id":"a","cover_position_x":"big"},"junk",{"name":"no id"},{"id":"b","cover_position_x":50.0}]}
+        """
+        let library = try JSONDecoder().decode(Library.self, from: Data(json.utf8))
+        XCTAssertEqual(library.apps.elements.map(\.id), ["a", "b"])
+        XCTAssertEqual(library.apps.elements[0].coverPositionX, 50)
+        XCTAssertEqual(library.apps.elements[1].coverPositionX, 50)
     }
 }
