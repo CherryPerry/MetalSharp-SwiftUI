@@ -1,0 +1,107 @@
+name: Upstream sync
+
+on:
+  schedule:
+    # Mondays 06:00 UTC. GitHub may delay scheduled runs.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  GH_REPO: ${{ github.repository }}
+  GH_TOKEN: ${{ github.token }}
+  UPSTREAM_REPO: metalsharp/MetalSharp
+  UPSTREAM_BRANCH: main
+  ISSUE_LABEL: upstream-sync
+
+jobs:
+  issue:
+    name: Open or update upstream sync issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check upstream and file issue
+        run: |
+          set -euo pipefail
+
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch --no-tags upstream "${UPSTREAM_BRANCH}"
+
+          fork_sha="$(git rev-parse HEAD)"
+          upstream_sha="$(git rev-parse "upstream/${UPSTREAM_BRANCH}")"
+          behind="$(git rev-list --count "HEAD..upstream/${UPSTREAM_BRANCH}")"
+          upstream_short="$(git rev-parse --short "${upstream_sha}")"
+          merge_base="$(git merge-base HEAD "upstream/${UPSTREAM_BRANCH}")"
+          marker="<!-- upstream-sha: ${upstream_sha} -->"
+
+          if ! gh label list --limit 100 --json name --jq '.[].name' | grep -qx "${ISSUE_LABEL}"; then
+            gh label create "${ISSUE_LABEL}" \
+              --color "1D76DB" \
+              --description "This fork is behind metalsharp/MetalSharp"
+          fi
+
+          existing="$(gh issue list --label "${ISSUE_LABEL}" --state open --limit 1 --json number --jq '.[0].number // empty')"
+
+          if [ "${behind}" = "0" ]; then
+            if [ -n "${existing}" ]; then
+              gh issue comment "${existing}" --body "\`main\` now contains \`${UPSTREAM_REPO}@${upstream_short}\`. Closing this sync issue."
+              gh issue close "${existing}"
+            fi
+            echo "Already up to date with ${UPSTREAM_REPO}@${upstream_short}."
+            exit 0
+          fi
+
+          commits="$(git log --oneline --no-decorate "HEAD..upstream/${UPSTREAM_BRANCH}")"
+          commit_count="$(printf '%s\n' "${commits}" | sed '/^$/d' | wc -l | tr -d ' ')"
+          shown="$(printf '%s\n' "${commits}" | sed '/^$/d' | head -n 40)"
+
+          body_file="$(mktemp)"
+          {
+            printf '%s\n\n' "${marker}"
+            printf '`main` is **%s** commit(s) behind [%s](https://github.com/%s) `%s`.\n\n' \
+              "${behind}" "${UPSTREAM_REPO}" "${UPSTREAM_REPO}" "${UPSTREAM_BRANCH}"
+            printf -- '- Fork `main`: `%s`\n' "${fork_sha}"
+            printf -- '- Upstream `%s`: `%s`\n' "${UPSTREAM_BRANCH}" "${upstream_sha}"
+            printf -- '- Compare: https://github.com/%s/compare/%s...%s\n\n' \
+              "${UPSTREAM_REPO}" "${merge_base}" "${upstream_sha}"
+            printf '## Commits\n\n```\n%s\n```\n' "${shown}"
+            if [ "${commit_count}" -gt 40 ]; then
+              printf '\nAnd %s more commit(s).\n' "$((commit_count - 40))"
+            fi
+            printf '\n## Agent instructions\n\n'
+            printf '1. Fetch `upstream` and merge `upstream/%s` into a branch from `main`.\n' "${UPSTREAM_BRANCH}"
+            printf '2. Keep the fork section at the top of `README.md`. Keep the original README body as upstream wrote it, under that section.\n'
+            printf '3. Keep the GitHub workflows on this fork: `.github/workflows/ci.yml` tests and packages the SwiftUI launcher, and `.github/workflows/upstream-sync.yml` files this issue.\n'
+            printf '4. Take upstream changes for files outside `app-swiftui/`, except those fork README and workflow files.\n'
+            printf '5. Run `swift test` in `app-swiftui/` and `app-swiftui/scripts/package-app.sh`.\n'
+            printf '6. Open a pull request against `main` that closes this issue.\n\n'
+            printf 'Done when the pull request is open, CI on this fork is green, and the pull request closes this issue.\n'
+          } > "${body_file}"
+
+          title="Sync upstream ${UPSTREAM_REPO}@${upstream_short}"
+
+          if [ -z "${existing}" ]; then
+            gh issue create --title "${title}" --body-file "${body_file}" --label "${ISSUE_LABEL}"
+            exit 0
+          fi
+
+          current="$(gh issue view "${existing}" --json body --jq '.body')"
+          if printf '%s' "${current}" | grep -Fq "${marker}"; then
+            echo "Issue #${existing} already tracks ${UPSTREAM_REPO}@${upstream_short}."
+            exit 0
+          fi
+
+          gh issue edit "${existing}" --title "${title}" --body-file "${body_file}"
+          gh issue comment "${existing}" --body "Upstream moved to \`${UPSTREAM_REPO}@${upstream_short}\` (\`${upstream_sha}\`). \`main\` is **${behind}** commit(s) behind. The issue body now has the current commit list and merge instructions."
